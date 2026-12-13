@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101318"><meta name="description" content="GYM BATTLE: compite, registra entrenamientos y supera tus marcas.">
+<link rel="manifest" href="manifest.json"><title>GYM BATTLE</title>
+<style>
+:root{color-scheme:dark;--bg:#101318;--panel:#1c222b;--panel2:#252d38;--line:#343e4b;--gold:#e7b94e;--muted:#9ca7b5;--green:#62c995}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f6f8;font:15px system-ui,-apple-system,Segoe UI,sans-serif}button,input,select{font:inherit}button{cursor:pointer}.wrap{max-width:850px;margin:auto;padding:20px 16px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.brand{font-size:23px;font-weight:900;letter-spacing:1px}.brand span{color:var(--gold)}.sub,.muted{color:var(--muted);font-size:12px}.pill{border:1px solid var(--line);border-radius:30px;padding:7px 11px;color:var(--gold);font-size:11px;font-weight:800}.hero,.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:17px;margin:12px 0}.hero{background:linear-gradient(135deg,#252d38,#171c23)}.hero h1{font-size:27px;margin:5px 0}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:16px}.stat{background:#11161d;border-radius:12px;padding:12px}.stat b{font-size:22px;display:block}.stat small{color:var(--muted)}.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:16px 0}.tabs button,.secondary{background:var(--panel2);color:#dce2e9;border:1px solid var(--line);border-radius:12px;padding:11px 5px;font-weight:700}.tabs button.active{border-color:var(--gold);color:var(--gold)}h2{font-size:17px;margin:5px 0 12px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}.rank{color:var(--gold);font-weight:900;font-size:18px;width:28px}.field{display:grid;gap:6px;margin:12px 0}.field label{font-size:12px;color:#c6ced8}.field input,.field select{width:100%;background:#11161d;border:1px solid var(--line);border-radius:10px;padding:12px;color:white;min-height:44px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.primary{background:var(--gold);color:#15181d;border:0;border-radius:12px;padding:13px 16px;font-weight:900;width:100%;margin-top:8px}.secondary{padding:10px 13px}.danger{color:#ff9b9b}.hidden{display:none!important}.notice{background:#302918;border:1px solid #705b27;color:#f1d58e;border-radius:12px;padding:12px;font-size:12px;line-height:1.5}.auth{max-width:440px;margin:8vh auto}.empty{color:var(--muted);text-align:center;padding:22px}.badge{font-size:10px;color:var(--gold);border:1px solid #695729;border-radius:20px;padding:4px 7px}.smallbtn{background:none;border:0;color:var(--gold);padding:5px}.foot{text-align:center;color:#657080;font-size:10px;margin-top:25px}
+@media(max-width:520px){.wrap{padding:15px 12px 45px}.brand{font-size:20px}.stats{gap:6px}.stat{padding:9px}.stat b{font-size:19px}.tabs button{font-size:11px}.grid2{gap:7px}}
+</style></head>
+<body><main class="wrap">
+<header class="top"><div><div class="brand">GYM <span>BATTLE</span></div><div class="sub">SEASON 01 · FRIENDS COMPETITION</div></div><span class="pill">8 PLAYERS</span></header>
+<section id="auth" class="auth card">
+<h2>Entra a tu equipo</h2><p class="muted">Inicia sesión o crea tu cuenta para registrar tus marcas y ver el ranking compartido.</p>
+<div class="field"><label>Correo electrónico</label><input id="email" type="email" autocomplete="email" placeholder="tu@correo.com"></div>
+<div class="field"><label>Contraseña</label><input id="password" type="password" autocomplete="current-password" placeholder="Mínimo 8 caracteres"></div>
+<div class="field"><label>Nombre visible</label><input id="displayName" placeholder="Tu nombre (al crear cuenta)"></div>
+<div class="field"><label>Código del equipo</label><input id="joinCode" placeholder="Pide el código al administrador"></div>
+<button class="primary" id="signup">Crear cuenta y unirme</button><button class="secondary" id="login" style="width:100%;margin-top:8px">Iniciar sesión</button>
+<p id="authMsg" class="muted"></p></section>
+<section id="app" class="hidden">
+<div class="hero"><span class="badge">TEMPORADA ACTIVA</span><h1>Entrena. Compite. Supérate.</h1><div class="muted" id="welcome">GYM BATTLE</div><div class="stats"><div class="stat"><b id="total">0</b><small>Registros</small></div><div class="stat"><b id="players">0/8</b><small>Participantes</small></div><div class="stat"><b id="exercises">0</b><small>Ejercicios</small></div></div></div>
+<nav class="tabs"><button class="active" data-tab="home">Inicio</button><button data-tab="add">Registrar</button><button data-tab="ranking">Ranking</button><button data-tab="history">Historial</button></nav>
+<section id="home" class="card"><h2>Tabla de actividad</h2><p class="muted">Actividad total registrada por participante.</p><div id="homeRanking"></div><h2 style="margin-top:18px">Últimas marcas</h2><div id="recent"></div></section>
+<section id="add" class="card hidden"><h2>Registrar entrenamiento</h2><div class="field"><label>Categoría</label><select id="category"><option>Musculación</option><option>HYROX</option><option>Calistenia</option><option>Resistencia</option></select></div><div class="field"><label>Ejercicio</label><input id="exercise" list="exerciseOptions" placeholder="Ej. Press banca"><datalist id="exerciseOptions"></datalist></div><div class="field"><label>Fecha del entrenamiento</label><input id="workoutDate" type="date" required></div><div class="grid2"><div class="field"><label>Resultado</label><input id="result" type="number" min="0.01" step="any" placeholder="Ej. 80"></div><div class="field"><label>Unidad</label><select id="unit"><option value="kg">kg</option><option value="reps">repeticiones</option><option value="s">segundos</option><option value="min">minutos</option><option value="m">metros</option><option value="km">kilómetros</option><option value="kcal">kcal</option></select></div></div><div class="field"><label>Series (opcional)</label><input id="sets" type="number" min="1" placeholder="Ej. 4"></div><div class="field"><label>Notas (opcional)</label><input id="notes" maxlength="300" placeholder="Ej. técnica estricta, peso por mancuerna..."></div><button class="primary" id="saveWorkout">Guardar marca</button><p id="saveMsg" class="muted"></p><div class="notice" style="margin-top:14px">Registra una marca por ejercicio. Para comparar correctamente, utiliza siempre la misma unidad y modalidad (por ejemplo, peso total de la barra o peso por mancuerna).</div></section>
+<section id="ranking" class="card hidden"><h2>Ranking general</h2><p class="muted">Puntos por actividad: 3 puntos por entrenamiento registrado. Los récords se comparan solo dentro del mismo ejercicio y unidad.</p><div id="rankList"></div><h2 style="margin-top:20px">Récords por ejercicio</h2><div id="recordsList"></div></section>
+<section id="history" class="card hidden"><h2>Historial compartido</h2><div class="field"><label>Filtrar participante</label><select id="filter"><option value="">Todos</option></select></div><div id="historyList"></div></section>
+<section class="card"><div class="row"><div><b id="myName">Mi cuenta</b><div class="muted" id="myEmail"></div></div><button class="secondary" id="logout">Cerrar sesión</button></div></section>
+</section><div class="foot">GYM BATTLE · REGISTRO DEPORTIVO ENTRE AMIGOS</div>
+</main>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const SUPABASE_URL='REEMPLAZA_CON_TU_SUPABASE_URL';
+const SUPABASE_ANON_KEY='REEMPLAZA_CON_TU_SUPABASE_ANON_KEY';
+const TEAM_CODE='REEMPLAZA_CON_TU_CODIGO';
+const $=id=>document.getElementById(id);
+const configured=!SUPABASE_URL.startsWith('https://')?false:!SUPABASE_URL.includes('REEMPLAZA');
+let sb=null,user=null,profile=null,workouts=[],members=[];
+const exercises={
+'Musculación':['Press banca','Sentadilla','Peso muerto','Press militar','Dominadas lastradas','Remo con barra','Curl bíceps','Fondos lastrados','Prensa','Hip thrust'],
+'HYROX':['SkiErg','Sled push','Sled pull','Burpee broad jumps','Remo','Farmer carry','Sandbag lunges','Wall balls','Carrera 1 km'],
+'Calistenia':['Flexiones','Dominadas','Fondos','Sentadillas','Abdominales','Plancha'],
+'Resistencia':['Plancha','Carrera','Bicicleta','Caminata','Remo','SkiErg','Cuerda']
+};
+function msg(id,s){$(id).textContent=s}
+function showAuth(){ $('auth').classList.remove('hidden');$('app').classList.add('hidden')}
+function showApp(){ $('auth').classList.add('hidden');$('app').classList.remove('hidden')}
+function escapeHtml(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmt(w){return `${w.result} ${w.unit}`}
+async function loadAll(){
+ const [p,w]=await Promise.all([sb.from('profiles').select('id,display_name,team_id'),sb.from('workouts').select('*').order('created_at',{ascending:false}).limit(500)]);
+ if(p.error||w.error)throw p.error||w.error;members=p.data;workouts=w.data;
+ $('welcome').textContent=`Bienvenido, ${profile.display_name} · equipo de ${members.length}/8`;
+ $('myName').textContent=profile.display_name;$('myEmail').textContent=user.email;
+ render();
+}
+function render(){
+ const counts=members.map(m=>({...m,count:workouts.filter(w=>w.user_id===m.id).length,points:workouts.filter(w=>w.user_id===m.id).length*3})).sort((a,b)=>b.points-a.points);
+ $('total').textContent=workouts.length;$('players').textContent=`${members.length}/8`;$('exercises').textContent=new Set(workouts.map(w=>w.exercise.toLowerCase())).size;
+ const rankHtml=counts.map((m,i)=>`<div class="row"><span class="rank">#${i+1}</span><div style="flex:1"><b>${escapeHtml(m.display_name)}</b><div class="muted">${m.count} entrenamientos</div></div><b style="color:var(--gold)">${m.points} pts</b></div>`).join('')||'<div class="empty">Todavía no hay participantes.</div>';
+ $('homeRanking').innerHTML=rankHtml;$('rankList').innerHTML=rankHtml;
+ $('recent').innerHTML=workouts.slice(0,5).map(w=>`<div class="row"><div><b>${escapeHtml(w.exercise)}</b><div class="muted">${escapeHtml(w.display_name||members.find(m=>m.id===w.user_id)?.display_name||'Participante')} · ${escapeHtml(w.category)} · ${new Date((w.workout_date||w.created_at.slice(0,10))+'T12:00:00').toLocaleDateString('es-CL')}</div></div><b style="color:var(--gold)">${fmt(w)}</b></div>`).join('')||'<div class="empty">Sé el primero en registrar una marca.</div>';
+ const keys=[...new Set(workouts.map(w=>w.exercise.toLowerCase()+'|'+w.unit))];
+ $('recordsList').innerHTML=keys.map(k=>{const list=workouts.filter(w=>w.exercise.toLowerCase()+'|'+w.unit===k).sort((a,b)=>Number(b.result)-Number(a.result));return `<div class="row"><div style="flex:1"><b>${escapeHtml(list[0].exercise)}</b><div class="muted">${list.slice(0,3).map((w,i)=>`${i+1}. ${escapeHtml(w.display_name||members.find(m=>m.id===w.user_id)?.display_name||'Participante')}: ${fmt(w)}`).join('<br>')}</div></div></div>`}).join('')||'<div class="empty">Aún no hay récords.</div>';
+ const filter=$('filter').value; $('historyList').innerHTML=workouts.filter(w=>!filter||w.user_id===filter).map(w=>`<div class="row"><div style="flex:1"><b>${escapeHtml(w.exercise)}</b><div class="muted">${escapeHtml(w.display_name||members.find(m=>m.id===w.user_id)?.display_name||'Participante')} · ${escapeHtml(w.category)} · ${new Date((w.workout_date||w.created_at.slice(0,10))+'T12:00:00').toLocaleDateString('es-CL')}</div>${w.notes?`<div class="muted">${escapeHtml(w.notes)}</div>`:''}</div><b style="color:var(--gold)">${fmt(w)}</b></div>`).join('')||'<div class="empty">Sin registros.</div>';
+ $('filter').innerHTML='<option value="">Todos</option>'+members.map(m=>`<option value="${m.id}">${escapeHtml(m.display_name)}</option>`).join('');
+}
+function updateExerciseOptions(){const c=$('category').value;$('exerciseOptions').innerHTML=exercises[c].map(e=>`<option value="${e}">`).join('');$('exercise').value=exercises[c][0];$('unit').value=c==='Calistenia'?'reps':c==='Resistencia'?'min':c==='HYROX'?'s':'kg'}
+async function start(){
+ if(!configured){msg('authMsg','Antes de usarla, configura SUPABASE_URL, SUPABASE_ANON_KEY y TEAM_CODE en este archivo. Sigue el README.');return}
+ sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+ const {data:{session}}=await sb.auth.getSession();if(session)await onSession(session);
+ sb.auth.onAuthStateChange((_e,s)=>{if(s)setTimeout(()=>onSession(s),0);else{user=null;showAuth()}});
+}
+async function onSession(session){
+ user=session.user;const {data,error}=await sb.from('profiles').select('*').eq('id',user.id).single();
+ if(error){msg('authMsg','No se pudo cargar tu perfil: '+error.message);return}
+ profile=data;showApp();try{await loadAll()}catch(e){msg('saveMsg',e.message)}
+}
+$('signup').onclick=async()=>{if(!configured)return start();const email=$('email').value.trim(),password=$('password').value,display_name=$('displayName').value.trim(),code=$('joinCode').value.trim();if(!display_name||!email||password.length<8||code!==TEAM_CODE){msg('authMsg','Completa nombre, correo, contraseña (8+) y código correcto.');return}msg('authMsg','Creando cuenta...');const {data,error}=await sb.auth.signUp({email,password,options:{data:{display_name,team_code:code}}});msg('authMsg',error?error.message:'Cuenta creada. Si se solicita, confirma tu correo y luego inicia sesión.');if(data.session)await onSession(data.session)};
+$('login').onclick=async()=>{if(!configured)return start();const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});msg('authMsg',error?error.message:'Sesión iniciada.');if(data.session)await onSession(data.session)};
+$('logout').onclick=async()=>{await sb.auth.signOut();showAuth()};
+$('category').onchange=updateExerciseOptions;$('filter').onchange=render;$('workoutDate').value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);updateExerciseOptions();
+$('saveWorkout').onclick=async()=>{const result=Number($('result').value),exercise=$('exercise').value.trim();if(!exercise||!Number.isFinite(result)||result<=0){msg('saveMsg','Ingresa un ejercicio y un resultado válido.');return}const workout_date=$('workoutDate').value;if(!workout_date){msg('saveMsg','Selecciona la fecha del entrenamiento.');return}const payload={team_id:profile.team_id,user_id:user.id,category:$('category').value,exercise,result,unit:$('unit').value,workout_date,sets:$('sets').value?Number($('sets').value):null,notes:$('notes').value.trim()};const {error}=await sb.from('workouts').insert(payload);if(error){msg('saveMsg',error.message);return}$('result').value='';$('sets').value='';$('notes').value='';msg('saveMsg','¡Marca guardada!');await loadAll();document.querySelector('[data-tab="home"]').click()};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['home','add','ranking','history'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));if(b.dataset.tab==='history')render()});
+start();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
