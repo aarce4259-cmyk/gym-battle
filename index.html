@@ -64,7 +64,7 @@ const configured = Boolean(
 let sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let user = null, profile = null, members = [], workouts = [], bodyMetrics = [];
 const exercises={
-'Musculación':['Press banca','Press inclinado con mancuernas','Sentadilla','Peso muerto','Press militar','Dominadas lastradas','Remo con barra','Curl bíceps','Fondos lastrados','Prensa','Hip thrust'],
+'Musculación':['Press banca','Press inclinado con mancuernas','Aperturas en máquina (Pec Deck)','Sentadilla','Peso muerto','Press militar','Dominadas lastradas','Remo con barra','Curl bíceps','Fondos lastrados','Prensa','Hip thrust'],
 'HYROX':['SkiErg','Sled push','Sled pull','Burpee broad jumps','Remo','Farmer carry','Sandbag lunges','Wall balls','Carrera 1 km'],
 'Calistenia':['Flexiones','Dominadas','Fondos','Sentadillas','Abdominales','Plancha','Dominadas lastradas','Fondos lastrados'],
 'Resistencia':['Plancha','Carrera','Bicicleta','Caminata','Remo','SkiErg','Cuerda'],
@@ -79,12 +79,13 @@ function escapeHtml(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','
 function weightBasis(exercise=''){
  const e=exercise.toLowerCase();
  if(['press inclinado con mancuernas','curl bíceps'].includes(e))return 'per-dumbbell';
+ if(e==='aperturas en máquina (pec deck)')return 'machine-stack';
  if(['press banca','sentadilla','peso muerto','press militar','remo con barra'].includes(e))return 'total-bar';
  return 'standard';
 }
 function fmt(w){
  const basis=weightBasis(w.exercise);
- const unit=w.unit==='kg'?(basis==='per-dumbbell'?'kg/manc.':basis==='total-bar'?'kg totales':'kg'):w.unit;
+ const unit=w.unit==='kg'?(basis==='per-dumbbell'?'kg/manc.':basis==='total-bar'?'kg totales':basis==='machine-stack'?'kg máquina':'kg'):w.unit;
  return `${w.result} ${unit}`;
 }
 
@@ -184,6 +185,9 @@ function updateResultGuidance(){
  }else if(basis==='per-dumbbell'){
   $('resultLabel').textContent='Peso por mancuerna (kg)';
   $('resultHint').textContent='Registra el peso de UNA mancuerna. Ejemplo: 20 kg por lado = 20 kg, no 40 kg.';
+ }else if(basis==='machine-stack'){
+  $('resultLabel').textContent='Carga de la máquina (kg)';
+  $('resultHint').textContent='Registra el peso que indica la torre de la máquina Pec Deck; no sumes los brazos ni multipliques por dos.';
  }else{
   $('resultLabel').textContent='Peso (kg)';
   $('resultHint').textContent='Mantén siempre la misma modalidad de registro para comparar tus marcas.';
