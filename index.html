@@ -148,8 +148,9 @@ function render(){
  $('recent').innerHTML=workouts.slice(0,5).map(w=>`<div class="row"><div><b>${escapeHtml(w.exercise)}</b><div class="muted">${escapeHtml(w.display_name||members.find(m=>m.id===w.user_id)?.display_name||'Participante')} · ${escapeHtml(w.category)} · ${new Date((w.workout_date||w.created_at.slice(0,10))+'T12:00:00').toLocaleDateString('es-CL')}</div></div><div style="text-align:right"><b style="color:var(--gold)">${fmt(w)}${w.reps?' × '+w.reps+' reps':''}</b>${w.sets?'<div class="muted">'+w.sets+' series</div>':''}</div></div>`).join('')||'<div class="empty">Sé el primero en registrar una marca.</div>';
  const keys=[...exerciseGroups.keys()];
  $('recordsList').innerHTML=keys.map(k=>{const list=bestByGroup.get(k)||[];return `<div class="row"><div style="flex:1"><b>${escapeHtml(list[0].exercise)}</b><div class="muted">${list.slice(0,3).map((w,i)=>`${i+1}. ${escapeHtml(w.display_name||members.find(m=>m.id===w.user_id)?.display_name||'Participante')}: ${fmt(w)}${w.reps?' × '+w.reps+' reps':''}${i===0?' 🏆':''}`).join('<br>')}</div></div></div>`}).join('')||'<div class="empty">Aún no hay récords.</div>';
- const filter=$('filter').value; $('historyList').innerHTML=workouts.filter(w=>!filter||w.user_id===filter).map(w=>`<div class="row"><div style="flex:1"><b>${escapeHtml(w.exercise)}</b><div class="muted">${escapeHtml(w.display_name||members.find(m=>m.id===w.user_id)?.display_name||'Participante')} · ${escapeHtml(w.category)} · ${new Date((w.workout_date||w.created_at.slice(0,10))+'T12:00:00').toLocaleDateString('es-CL')}</div>${w.notes?`<div class="muted">${escapeHtml(w.notes)}</div>`:''}</div><div style="text-align:right"><b style="color:var(--gold)">${fmt(w)}${w.reps?' × '+w.reps+' reps':''}</b>${w.sets?'<div class="muted">'+w.sets+' series</div>':''}</div></div>`).join('')||'<div class="empty">Sin registros.</div>';
+ renderHistory($('filter').value);
  $('filter').innerHTML='<option value="">Todos</option>'+members.map(m=>`<option value="${m.id}">${escapeHtml(m.display_name)}</option>`).join('');
+ $('filter').onchange=()=>renderHistory($('filter').value);
  categoryRankHtml();
 }
 
@@ -179,38 +180,65 @@ function categoryRankHtml(){
  });
  $('categoryRankings').innerHTML=out.join('');
 }
-function trainingAnalysisHtml(){
- const cards=[];
- members.forEach(person=>{
-  const mine=workouts.filter(w=>w.user_id===person.id).sort((a,b)=>String(workoutDay(b)).localeCompare(String(workoutDay(a))));
-  if(!mine.length)return;
-  const day=workoutDay(mine[0]),session=mine.filter(w=>workoutDay(w)===day),cats=[...new Set(session.map(w=>w.category))],obs=[];
-  cats.forEach(cat=>{
-   const list=session.filter(w=>w.category===cat);
-   if(cat==='Musculación'){
-    const weighted=list.filter(w=>w.unit==='kg'&&Number(w.reps)>0),total=weighted.reduce((s,w)=>s+Number(w.result)*Number(w.reps)*Math.max(1,Number(w.sets)||1)*(weightBasis(w.exercise)==='per-dumbbell'?2:1),0);
-    const detail=list.slice(0,4).map(w=>w.exercise+': '+fmt(w)+(w.reps?' × '+w.reps+' reps':'')+(w.sets?' × '+w.sets+' series':'')).join('; ');
-    obs.push('<b>Musculación:</b> '+list.length+' ejercicios registrados'+(weighted.length?', con '+Math.round(total).toLocaleString('es-CL')+' kg-repetición-series de volumen externo estimado':'')+'. '+(detail?'Trabajo observado: '+escapeHtml(detail)+'. ':'')+'Este patrón puede contribuir a fuerza e hipertrofia si las series tienen esfuerzo suficiente, técnica estable y progresión; el registro no informa cercanía al fallo ni series efectivas.');
-   }else if(cat==='Calistenia'){
-    const reps=list.reduce((s,w)=>s+Number(w.reps||0)*Math.max(1,Number(w.sets)||1),0);
-    obs.push('<b>Calistenia:</b> '+list.length+' movimientos y '+reps+' repeticiones/series contabilizadas. El trabajo con peso corporal desarrolla fuerza relativa y resistencia muscular; las cargas equivalentes guardadas son una estimación de volumen, no la fuerza mecánica exacta de cada repetición.');
-   }else if(cat==='Running'||cat==='Resistencia'){
-    const dist=list.reduce((s,w)=>s+(noteMetric(w.notes,'Distancia')||(w.unit==='km'?Number(w.result):0)),0),times=list.map(w=>noteMetric(w.notes,'tiempo')).filter(x=>x!==null),interval=list.some(w=>String(w.notes||'').includes('Intervalos:'));
-    obs.push('<b>'+cat+':</b> '+list.length+' registros'+(dist?', '+dist.toFixed(2)+' km acumulados en esta sesión':'')+(times.length?', '+times.reduce((a,b)=>a+b,0).toFixed(1)+' min registrados':'')+'. '+(interval?'Los intervalos combinan tramos intensos y recuperación, útiles para trabajar la capacidad de repetir esfuerzos.':'El trabajo continuo puede contribuir a la base aeróbica y la tolerancia al esfuerzo.')+' El ritmo y la frecuencia cardíaca deben interpretarse junto con terreno, clima y percepción del esfuerzo.');
-   }else if(cat==='HYROX')obs.push('<b>HYROX:</b> '+list.length+' estaciones/ejercicios registrados. Es un estímulo mixto que combina locomoción, fuerza-resistencia y transiciones; para estimar rendimiento hacen falta tiempos comparables, cargas, distancias y formato de prueba.');
-   else if(cat==='Boxeo')obs.push('<b>Boxeo:</b> '+list.length+' bloques registrados. El trabajo de rounds, saco y desplazamientos puede desarrollar coordinación, velocidad de ejecución y acondicionamiento intermitente. Sin duración real, intensidad y pausas no se puede cuantificar la carga cardiovascular.');
-   else if(cat==='HIIT')obs.push('<b>HIIT:</b> '+list.length+' ejercicios registrados. Los esfuerzos breves y exigentes pueden estimular acondicionamiento cardiorrespiratorio y resistencia muscular; para valorar la dosis se necesitan duración de intervalos, descansos y esfuerzo percibido.');
-  });
-  const trend=[],groups=new Map();
-  mine.forEach(w=>{const k=w.exercise.toLowerCase()+'|'+w.unit;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(w)});
-  groups.forEach(entries=>{const arr=entries.sort((a,b)=>String(workoutDay(a)).localeCompare(String(workoutDay(b))));if(arr.length>=2){const a=Number(arr[0].result),b=Number(arr[arr.length-1].result);if(a>0&&b>a)trend.push(arr[0].exercise+' +'+((b-a)/a*100).toFixed(1)+'% en el valor registrado')}});
-  const date=new Date(day+'T12:00:00').toLocaleDateString('es-CL',{day:'numeric',month:'long',year:'numeric'});
-  const next=trend.length?'Mejora registrada en '+trend.slice(0,2).map(escapeHtml).join('; ')+'. Conviene confirmarla con mediciones repetidas y condiciones similares.':'Aún no hay dos registros comparables suficientes para afirmar una tendencia de rendimiento.';
-  cards.push('<div class="card" style="margin:10px 0;padding:14px"><div class="row" style="padding-top:0"><div><b>'+escapeHtml(person.display_name)+'</b><div class="muted">Última sesión: '+date+' · '+session.length+' registros · '+cats.join(' / ')+'</div></div><span class="badge">ANÁLISIS</span></div><div style="font-size:13px;line-height:1.6">'+obs.join('<br><br>')+'<br><br><b>Progreso observado:</b> '+next+'<br><b>Lectura de programación:</b> priorizar continuidad, progresión gradual y recuperación. Si se combina fuerza con cardio intenso, distribuir las sesiones exigentes según fatiga y objetivo principal.</div></div>');
- });
- $('trainingAnalysis').innerHTML=cards.join('')||'<div class="empty">Cuando el equipo registre entrenamientos aparecerán análisis individuales.</div>';
+function muscleGroupFor(w){
+ const e=String(w.exercise||'').toLowerCase(),cat=w.category;
+ const map={'press banca':'Pecho','press inclinado con mancuernas':'Pecho','aperturas en máquina (pec deck)':'Pecho','sentadilla':'Piernas · cuádriceps y glúteos','prensa':'Piernas · cuádriceps y glúteos','hip thrust':'Glúteos','peso muerto':'Cadena posterior','press militar':'Hombros','remo con barra':'Espalda','curl bíceps':'Bíceps','extensión de tríceps en polea':'Tríceps','press francés':'Tríceps','extensión de tríceps sobre cabeza con mancuerna':'Tríceps','patada de tríceps con mancuerna':'Tríceps','dominadas lastradas':'Espalda · bíceps','fondos lastrados':'Pecho · tríceps','flexiones':'Pecho · tríceps','dominadas':'Espalda · bíceps','fondos':'Pecho · tríceps','abdominales':'Core','plancha':'Core','sentadillas':'Piernas','carrera':'Cardiorrespiratorio','bicicleta':'Cardiorrespiratorio','caminata':'Cardiorrespiratorio','remo':'Cardiorrespiratorio','skierg':'Cardiorrespiratorio','cuerda':'Cardiorrespiratorio'};
+ if(map[e])return map[e];
+ if(cat==='Running')return 'Running · capacidad aeróbica/velocidad';
+ if(cat==='Resistencia')return 'Resistencia · acondicionamiento';
+ if(cat==='Boxeo')return 'Boxeo · coordinación y acondicionamiento';
+ if(cat==='HIIT')return 'HIIT · acondicionamiento global';
+ if(cat==='HYROX')return 'HYROX · fuerza-resistencia global';
+ return cat||'Entrenamiento general';
 }
-
+function renderHistory(filter=''){
+ const selected=workouts.filter(w=>!filter||w.user_id===filter),groups=new Map();
+ selected.forEach(w=>{const date=workoutDay(w),key=w.user_id+'|'+date;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(w)});
+ const sessions=[...groups.entries()].sort((a,b)=>b[0].split('|')[1].localeCompare(a[0].split('|')[1]));
+ $('historyList').innerHTML=sessions.map(([key,items])=>{
+  const parts=key.split('|'),uid=parts[0],date=parts[1],person=members.find(m=>m.id===uid),name=person?.display_name||'Participante';
+  const muscles=new Map();items.forEach(w=>{const g=muscleGroupFor(w);if(!muscles.has(g))muscles.set(g,[]);muscles.get(g).push(w)});
+  const muscleNames=[...muscles.keys()],dateLabel=new Date(date+'T12:00:00').toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const totalVolume=items.reduce((s,w)=>s+(w.unit==='kg'&&Number(w.reps)>0?Number(w.result)*Number(w.reps)*Math.max(1,Number(w.sets)||1)*(weightBasis(w.exercise)==='per-dumbbell'?2:1):0),0);
+  const sections=[...muscles.entries()].map(([muscle,rows])=>'<div style="margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:12px"><b>'+escapeHtml(muscle)+'</b><div class="muted">'+rows.length+' ejercicio(s)</div>'+rows.map(w=>'<div class="row"><div style="flex:1"><b>'+escapeHtml(w.exercise)+'</b><div class="muted">'+escapeHtml(w.category)+(w.notes?' · '+escapeHtml(w.notes):'')+'</div></div><div style="text-align:right"><b style="color:var(--gold)">'+escapeHtml(fmt(w))+'</b>'+(w.reps?'<div class="muted">'+w.reps+' reps</div>':'')+(w.sets?'<div class="muted">'+w.sets+' series</div>':'')+'</div></div>').join('')+'</div>').join('');
+  return '<article class="card" style="margin:12px 0;padding:14px"><div class="row" style="padding-top:0"><div><b>'+escapeHtml(name)+'</b><div class="muted">'+dateLabel+'</div></div><span class="badge">'+items.length+' ejercicios</span></div><div style="margin:10px 0"><b>Grupos trabajados:</b> '+muscleNames.map(escapeHtml).join(' · ')+'</div><div class="muted">'+(totalVolume?Math.round(totalVolume).toLocaleString('es-CL')+' kg-repetición-series de volumen externo estimado · ':'')+new Set(items.map(w=>w.category)).size+' disciplina(s) registradas</div>'+sections+'</article>';
+ }).join('')||'<div class="empty">Sin sesiones registradas para este filtro.</div>';
+}
+const strengthRatios={'Press banca':{male:[0.50,1.00,1.25,1.50,2.00],female:[0.30,0.50,0.75,1.10,1.45]},'Sentadilla':{male:[0.75,1.25,1.75,2.25,2.75],female:[0.50,0.75,1.25,1.75,2.25]},'Peso muerto':{male:[1.00,1.50,2.00,2.50,3.25],female:[0.75,1.00,1.50,2.00,2.50]}};
+const strengthLevels=['Bronce','Plata','Oro','Platino','Diamante'];
+function latestBodyweight(uid){const row=bodyMetrics.filter(m=>m.user_id===uid&&Number(m.weight_kg)>0).sort((a,b)=>String(b.measured_on).localeCompare(String(a.measured_on)))[0];return row?Number(row.weight_kg):null}
+function latestBenchmarkSex(uid){const row=bodyMetrics.filter(m=>m.user_id===uid&&['male','female'].includes(m.formula_sex)).sort((a,b)=>String(b.measured_on).localeCompare(String(a.measured_on)))[0];return row?.formula_sex||null}
+function benchmarkLevel(exercise,uid){
+ const bw=latestBodyweight(uid),sex=latestBenchmarkSex(uid),standards=strengthRatios[exercise];if(!bw||!sex||!standards)return null;
+ const candidates=workouts.filter(w=>w.user_id===uid&&w.exercise===exercise&&w.unit==='kg'&&Number(w.result)>0&&Number(w.reps)>=1&&Number(w.reps)<=10);if(!candidates.length)return null;
+ const best=candidates.map(w=>({w,oneRM:Number(w.result)*(1+Number(w.reps)/30)})).sort((a,b)=>b.oneRM-a.oneRM)[0];
+ const ratio=best.oneRM/bw,thresholds=standards[sex];let level=-1;thresholds.forEach((v,i)=>{if(ratio>=v)level=i});
+ return {level,ratio,oneRM:best.oneRM,bw,sex,exercise};
+}
+function renderData(){
+ const lifts=['Press banca','Sentadilla','Peso muerto'];
+ $('strengthBenchmarks').innerHTML=members.map(m=>{
+  const rows=lifts.map(ex=>({ex,data:benchmarkLevel(ex,m.id)})).filter(x=>x.data);
+  if(!rows.length)return '<div class="card" style="margin:10px 0;padding:13px"><b>'+escapeHtml(m.display_name)+'</b><div class="muted">Nivel pendiente: falta peso corporal, sexo de referencia o una marca de 1–10 repeticiones en press banca, sentadilla o peso muerto.</div></div>';
+  return '<div class="card" style="margin:10px 0;padding:13px"><b>'+escapeHtml(m.display_name)+'</b>'+rows.map(x=>'<div class="row"><div style="flex:1"><b>'+x.ex+'</b><div class="muted">1RM estimado '+x.data.oneRM.toFixed(1)+' kg · '+x.data.ratio.toFixed(2)+'× peso corporal</div></div><span class="badge">'+(x.data.level<0?'Base':strengthLevels[x.data.level])+'</span></div>').join('')+'</div>';
+ }).join('')||'<div class="empty">Aún no hay participantes.</div>';
+ const sessions=new Map();workouts.forEach(w=>{const key=w.user_id+'|'+workoutDay(w);if(!sessions.has(key))sessions.set(key,[]);sessions.get(key).push(w)});
+ const ordered=[...sessions.entries()].sort((a,b)=>b[0].split('|')[1].localeCompare(a[0].split('|')[1]));
+ $('trainingAnalysis').innerHTML=ordered.map(([key,items])=>{
+  const parts=key.split('|'),uid=parts[0],date=parts[1],person=members.find(m=>m.id===uid),name=person?.display_name||'Participante',cats=[...new Set(items.map(w=>w.category))],muscles=[...new Set(items.map(muscleGroupFor))],lines=[];
+  cats.forEach(cat=>{const list=items.filter(w=>w.category===cat);
+   if(cat==='Musculación'){const sets=list.reduce((s,w)=>s+Number(w.sets||0),0),vol=list.reduce((s,w)=>s+(w.unit==='kg'&&Number(w.reps)>0?Number(w.result)*Number(w.reps)*Math.max(1,Number(w.sets)||1)*(weightBasis(w.exercise)==='per-dumbbell'?2:1):0),0);lines.push('<b>Fuerza/hipertrofia:</b> '+list.length+' ejercicios, '+sets+' series registradas y '+Math.round(vol).toLocaleString('es-CL')+' kg-repetición-series estimados. Puede aportar estímulo a los grupos señalados; la hipertrofia depende además del esfuerzo por serie, progresión, volumen semanal y recuperación.');}
+   else if(cat==='Calistenia'){const reps=list.reduce((s,w)=>s+Number(w.reps||0)*Math.max(1,Number(w.sets)||1),0);lines.push('<b>Calistenia:</b> '+list.length+' movimientos y '+reps+' repeticiones totales registradas. Favorece fuerza relativa y resistencia muscular; se puede progresar con repeticiones, variantes o lastre.');}
+   else if(cat==='Running'||cat==='Resistencia'){const distances=list.filter(w=>w.unit==='km').reduce((s,w)=>s+Number(w.result||0),0),interval=list.some(w=>String(w.notes||'').toLowerCase().includes('interval'));lines.push('<b>'+cat+':</b> '+list.length+' actividades'+(distances?', '+distances.toFixed(2)+' km registrados':'')+'. '+(interval?'Los intervalos pueden mejorar la capacidad de repetir esfuerzos intensos con recuperación.':'El trabajo continuo contribuye al desarrollo de la base aeróbica si la intensidad es apropiada.')+' Sin duración, FC y RPE completos no se puede asignar una zona fisiológica fiable.');}
+   else if(cat==='Boxeo')lines.push('<b>Boxeo:</b> '+list.length+' bloques. Puede estimular coordinación, velocidad gestual y acondicionamiento intermitente.');
+   else if(cat==='HIIT')lines.push('<b>HIIT:</b> '+list.length+' ejercicios. Es un estímulo intermitente de acondicionamiento; para cuantificarlo se necesitan intervalos, descansos y esfuerzo percibido.');
+   else if(cat==='HYROX')lines.push('<b>HYROX:</b> '+list.length+' estaciones. Combina resistencia y fuerza-resistencia; comparar rendimiento exige registrar distancias, cargas y tiempos bajo el mismo formato.');
+  });
+  const dayLabel=new Date(date+'T12:00:00').toLocaleDateString('es-CL',{day:'numeric',month:'long',year:'numeric'});
+  const benchmark=items.filter(w=>strengthRatios[w.exercise]&&Number(w.reps)>=1&&Number(w.reps)<=10).map(w=>{const b=benchmarkLevel(w.exercise,uid);return b?'<div class="muted">'+w.exercise+': nivel '+(b.level<0?'Base':strengthLevels[b.level])+' · '+b.ratio.toFixed(2)+'× peso corporal</div>':''}).filter(Boolean).join('');
+  return '<div class="card" style="margin:10px 0;padding:14px"><div class="row" style="padding-top:0"><div><b>'+escapeHtml(name)+' · '+dayLabel+'</b><div class="muted">'+items.length+' ejercicios registrados · '+muscles.map(escapeHtml).join(' / ')+'</div></div><span class="badge">DATOS</span></div><div style="font-size:13px;line-height:1.65;margin-top:10px">'+lines.join('<br><br>')+(benchmark?'<br><br><b>Referencia internacional:</b>'+benchmark:'')+'<br><br><b>Lectura:</b> una sesión describe el estímulo del día; la adaptación se evalúa con tendencias de varias semanas y recuperación, no con una sola sesión.</div></div>';
+ }).join('')||'<div class="empty">Cuando el equipo registre sesiones aparecerán los análisis por fecha.</div>';
+}
 function bodyFatEstimate(m){
  const log=Math.log10;let pct;
  if(m.formula_sex==="female"){
