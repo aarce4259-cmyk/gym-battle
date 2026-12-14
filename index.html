@@ -46,6 +46,7 @@ const configured = Boolean(
 );
 
 let sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let user = null, profile = null, members = [], workouts = [];
 const exercises={
 'Musculación':['Press banca','Sentadilla','Peso muerto','Press militar','Dominadas lastradas','Remo con barra','Curl bíceps','Fondos lastrados','Prensa','Hip thrust'],
 'HYROX':['SkiErg','Sled push','Sled pull','Burpee broad jumps','Remo','Farmer carry','Sandbag lunges','Wall balls','Carrera 1 km'],
