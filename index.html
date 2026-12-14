@@ -364,9 +364,9 @@ $("saveBody").onclick=async()=>{
   const hasWaist=waist!=="",hasNeck=neck!=="",hasHip=hip!=="";
   if(hasWaist!==hasNeck)throw new Error("Para calcular grasa corporal debes ingresar cintura y cuello juntos. Si no los sabes, puedes dejar ambos vacíos.");
   if(sex==="female"&&hasWaist&&!hasHip)throw new Error("Para la fórmula femenina también necesitas ingresar la cadera, o dejar todas las medidas opcionales vacías.");
-  let pct=null,lean=null,waistValue=null,neckValue=null,hipValue=null,formula=null;
+  let pct=null,lean=null,waistValue=null,neckValue=null,hipValue=null,formula=sex;
   if(hasWaist&&hasNeck){
-   waistValue=Number(waist);neckValue=Number(neck);hipValue=sex==="female"?Number(hip):null;formula=sex;
+   waistValue=Number(waist);neckValue=Number(neck);hipValue=sex==="female"?Number(hip):null;
    if(!Number.isFinite(waistValue)||waistValue<30||!Number.isFinite(neckValue)||neckValue<20)throw new Error("Revisa las medidas de cintura y cuello.");
    if(sex==="female"&&(!Number.isFinite(hipValue)||hipValue<40))throw new Error("Ingresa una medida de cadera válida.");
    const m={weight_kg:weight,height_cm:height,waist_cm:waistValue,neck_cm:neckValue,hip_cm:hipValue,formula_sex:formula};
