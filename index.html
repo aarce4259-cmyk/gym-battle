@@ -9,60 +9,6 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f6f8;font:15px system-ui,-apple-system,Segoe UI,sans-serif}button,input,select{font:inherit}button{cursor:pointer}.wrap{max-width:850px;margin:auto;padding:20px 16px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.brand{font-size:23px;font-weight:900;letter-spacing:1px}.brand span{color:var(--gold)}.sub,.muted{color:var(--muted);font-size:12px}.pill{border:1px solid var(--line);border-radius:30px;padding:7px 11px;color:var(--gold);font-size:11px;font-weight:800}.hero,.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:17px;margin:12px 0}.hero{background:linear-gradient(135deg,#252d38,#171c23)}.hero h1{font-size:27px;margin:5px 0}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:16px}.stat{background:#11161d;border-radius:12px;padding:12px}.stat b{font-size:22px;display:block}.stat small{color:var(--muted)}.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:16px 0}.tabs button,.secondary{background:var(--panel2);color:#dce2e9;border:1px solid var(--line);border-radius:12px;padding:11px 5px;font-weight:700}.tabs button.active{border-color:var(--gold);color:var(--gold)}h2{font-size:17px;margin:5px 0 12px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}.rank{color:var(--gold);font-weight:900;font-size:18px;width:28px}.field{display:grid;gap:6px;margin:12px 0}.field label{font-size:12px;color:#c6ced8}.field input,.field select{width:100%;background:#11161d;border:1px solid var(--line);border-radius:10px;padding:12px;color:white;min-height:44px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.primary{background:var(--gold);color:#15181d;border:0;border-radius:12px;padding:13px 16px;font-weight:900;width:100%;margin-top:8px}.secondary{padding:10px 13px}.danger{color:#ff9b9b}.hidden{display:none!important}.notice{background:#302918;border:1px solid #705b27;color:#f1d58e;border-radius:12px;padding:12px;font-size:12px;line-height:1.5}.auth{max-width:440px;margin:8vh auto}.empty{color:var(--muted);text-align:center;padding:22px}.badge{font-size:10px;color:var(--gold);border:1px solid #695729;border-radius:20px;padding:4px 7px}.smallbtn{background:none;border:0;color:var(--gold);padding:5px}.foot{text-align:center;color:#657080;font-size:10px;margin-top:25px}
 @media(max-width:520px){.wrap{padding:15px 12px 45px}.brand{font-size:20px}.stats{gap:6px}.stat{padding:9px}.stat b{font-size:19px}.tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.tabs button{font-size:12px;min-height:46px}.grid2{gap:7px}}
 
-/* Mobile-first navigation and safe-area support */
-@media(max-width:700px){
-  html{min-width:320px;scroll-padding-bottom:100px}
-  body{overflow-x:hidden;padding-top:env(safe-area-inset-top)}
-  .wrap{width:100%;max-width:850px;padding:12px 10px calc(104px + env(safe-area-inset-bottom))}
-  .top{gap:8px;margin-bottom:12px}
-  .brand{font-size:19px}
-  .pill{white-space:nowrap;padding:6px 8px}
-  .hero,.card{padding:13px;border-radius:15px;margin:9px 0}
-  .hero h1{font-size:clamp(21px,6vw,27px)}
-  .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-  .stat{min-width:0;padding:8px 6px}
-  .stat b{font-size:clamp(17px,5vw,21px)}
-  .stat small{font-size:10px}
-  .tabs{
-    position:fixed;z-index:50;left:0;right:0;bottom:0;
-    width:100%;max-width:850px;margin:0 auto;
-    display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;
-    padding:7px 5px calc(7px + env(safe-area-inset-bottom));
-    background:rgba(16,19,24,.97);border-top:1px solid var(--line);
-    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-  }
-  .tabs button{
-    position:relative;min-width:0;min-height:52px;padding:7px 1px 5px;
-    border-radius:9px;font-size:0;line-height:1.1;white-space:normal;
-    display:flex;align-items:center;justify-content:center;flex-direction:column;
-  }
-  .tabs button:before{font-size:17px;line-height:1.2;margin-bottom:3px}
-  .tabs button:after{font-size:9px;line-height:1.1;content:attr(data-mobile-label);white-space:nowrap}
-  .tabs button[data-tab="home"]:before{content:"⌂"}
-  .tabs button[data-tab="body"]:before{content:"📊"}
-  .tabs button[data-tab="add"]:before{content:"＋"}
-  .tabs button[data-tab="timer"]:before{content:"⏱"}
-  .tabs button[data-tab="ranking"]:before{content:"🏆"}
-  .tabs button[data-tab="history"]:before{content:"📋"}
-  .grid2{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .field{min-width:0}
-  .field input,.field select{font-size:16px;min-width:0;min-height:46px}
-  button{touch-action:manipulation}
-  .row{gap:7px;min-width:0;overflow-wrap:anywhere}
-  .row>div{min-width:0}
-  .rank{flex:0 0 24px}
-  #timerClock{font-size:clamp(48px,14vw,64px)!important}
-  .auth{margin:5vh auto}
-  .foot{padding-bottom:4px}
-}
-@media(max-width:360px){
-  .wrap{padding-left:8px;padding-right:8px}
-  .tabs{gap:2px;padding-left:3px;padding-right:3px}
-  .tabs button:after{font-size:8px}
-  .hero,.card{padding:11px}
-  .grid2{gap:6px}
-}
-
 </style></head>
 <body><main class="wrap">
 <header class="top"><div><div class="brand">GYM <span>BATTLE</span></div><div class="sub">SEASON 01 · FRIENDS COMPETITION</div></div><span class="pill">8 PLAYERS</span></header>
@@ -76,7 +22,7 @@
 <p id="authMsg" class="muted"></p></section>
 <section id="app" class="hidden">
 <div class="hero"><span class="badge">TEMPORADA ACTIVA</span><h1>Entrena. Compite. Supérate.</h1><div class="muted" id="welcome">GYM BATTLE</div><div class="stats"><div class="stat"><b id="total">0</b><small>Registros</small></div><div class="stat"><b id="players">0/8</b><small>Participantes</small></div><div class="stat"><b id="exercises">0</b><small>Ejercicios</small></div></div></div>
-<nav class="tabs"><button class="active" data-tab="home" data-mobile-label="Inicio" aria-label="Inicio">Inicio</button><button data-tab="body" data-mobile-label="Cuerpo" aria-label="Cuerpo">📊 Cuerpo</button><button data-tab="add" data-mobile-label="Nuevo" aria-label="Registrar">Registrar</button><button data-tab="timer" data-mobile-label="Timer" aria-label="Timer">Timer</button><button data-tab="ranking" data-mobile-label="Top" aria-label="Ranking">Ranking</button><button data-tab="history" data-mobile-label="Hist." aria-label="Historial">Historial</button></nav>
+<nav class="tabs"><button class="active" data-tab="home">Inicio</button><button data-tab="body">📊 Cuerpo</button><button data-tab="add">Registrar</button><button data-tab="timer">Timer</button><button data-tab="ranking">Ranking</button><button data-tab="history">Historial</button></nav>
 <section id="home" class="card"><h2>Tabla de actividad</h2><p class="muted">Actividad total registrada por participante.</p><div id="homeRanking"></div><h2 style="margin-top:18px">Últimas marcas</h2><div id="recent"></div></section>
 <section id="add" class="card hidden"><h2>Registrar entrenamiento</h2><div class="field"><label>Categoría</label><select id="category"><option>Musculación</option><option>HYROX</option><option>Calistenia</option><option>Resistencia</option><option>Boxeo</option><option>Running</option><option>HIIT</option></select></div><div class="field"><label>Ejercicio</label><select id="exercise"></select></div><div class="field"><label>Fecha del entrenamiento</label><input id="workoutDate" type="date" required></div><div class="grid2"><div class="field"><label>Resultado</label><input id="result" type="number" min="0.01" step="any" placeholder="Ej. 80"></div><div class="field"><label>Unidad</label><select id="unit"><option value="kg">kg</option><option value="reps">repeticiones</option><option value="s">segundos</option><option value="min">minutos</option><option value="m">metros</option><option value="km">kilómetros</option><option value="kcal">kcal</option></select></div></div><div class="field hidden" id="repsField"><label>Repeticiones (para marcas de fuerza/PR)</label><input id="reps" type="number" min="1" step="1" placeholder="Ej. 8"></div><div class="field"><label>Series (obligatorio)</label><input id="sets" type="number" min="1" step="1" required placeholder="Ej. 4"></div><div class="field"><label>Notas (opcional)</label><input id="notes" maxlength="300" placeholder="Ej. técnica estricta, peso por mancuerna..."></div><button class="primary" id="saveWorkout">Guardar marca</button><p id="saveMsg" class="muted"></p><div class="notice" style="margin-top:14px">Registra una marca por ejercicio. Para comparar correctamente, utiliza siempre la misma unidad y modalidad (por ejemplo, peso total de la barra o peso por mancuerna).</div></section>
 <section id="ranking" class="card hidden"><h2>Ranking general</h2><p class="muted">Puntos por actividad: 3 puntos por entrenamiento registrado. Los récords se comparan solo dentro del mismo ejercicio y unidad.</p><div id="rankList"></div><h2 style="margin-top:20px">🏅 Premios de la temporada</h2><p class="muted">Reconocimientos especiales para destacar distintas fortalezas del equipo.</p><div id="awardsList"></div><h2 style="margin-top:20px">PR · Mejores marcas por ejercicio</h2><p class="muted">Mejor marca personal de cada participante, comparada con el resto del equipo.</p><div id="recordsList"></div></section>
