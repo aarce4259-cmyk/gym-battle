@@ -151,18 +151,14 @@ function bodyFatEstimate(m){
  return pct;
 }
 function renderBody(){
- const latest=new Map();
- bodyMetrics.forEach(m=>{const old=latest.get(m.user_id);if(!old||m.measured_on>old.measured_on)latest.set(m.user_id,m)});
- const rows=Array.from(latest.values()).sort((a,b)=>Number(a.body_fat_pct)-Number(b.body_fat_pct));
- $("bodyRanking").innerHTML=rows.map((m,i)=>{
-  const person=members.find(x=>x.id===m.user_id);
-  return '<div class="row"><span class="rank">#'+(i+1)+'</span><div style="flex:1"><b>'+escapeHtml(person?.display_name||"Participante")+'</b><div class="muted">Altura '+Number(m.height_cm).toFixed(1)+' cm · Peso '+Number(m.weight_kg).toFixed(1)+' kg · Grasa '+Number(m.body_fat_pct).toFixed(1)+'% · Masa magra '+Number(m.lean_mass_kg).toFixed(1)+' kg</div></div></div>';
- }).join("")||'<div class="empty">Todavía no hay mediciones.</div>';
- $("bodyHistory").innerHTML=bodyMetrics.slice(0,30).map(m=>{
-  const person=members.find(x=>x.id===m.user_id);
-  const bmi=Number(m.weight_kg)/Math.pow(Number(m.height_cm)/100,2);
-  return '<div class="row"><div style="flex:1"><b>'+escapeHtml(person?.display_name||"Participante")+'</b><div class="muted">'+new Date(m.measured_on+"T12:00:00").toLocaleDateString("es-CL")+' · IMC '+bmi.toFixed(1)+'</div></div><div style="text-align:right"><b>'+Number(m.weight_kg).toFixed(1)+' kg · '+Number(m.body_fat_pct).toFixed(1)+'% grasa</b><div class="muted">'+Number(m.lean_mass_kg).toFixed(1)+' kg masa magra</div></div></div>';
- }).join("")||'<div class="empty">Registra la primera medición.</div>';
+ const grouped=new Map();
+ bodyMetrics.forEach(m=>{if(!grouped.has(m.user_id))grouped.set(m.user_id,[]);grouped.get(m.user_id).push(m)});
+ const progress=[];
+ grouped.forEach((items,id)=>{items.sort((a,b)=>String(a.measured_on).localeCompare(String(b.measured_on)));if(items.length>=2){const first=items[0],last=items[items.length-1];progress.push({id,first,last,change:Number(first.body_fat_pct)-Number(last.body_fat_pct)})}});
+ progress.sort((a,b)=>b.change-a.change);
+ $("bodyRanking").innerHTML=progress.map((p,i)=>{const person=members.find(x=>x.id===p.id);const label=(p.change>=0?"+":"")+p.change.toFixed(1)+" puntos porcentuales";return '<div class="row"><span class="rank">#'+(i+1)+'</span><div style="flex:1"><b>'+escapeHtml(person?.display_name||"Participante")+'</b><div class="muted">Cambio estimado de grasa: '+label+' · '+Number(p.first.body_fat_pct).toFixed(1)+'% → '+Number(p.last.body_fat_pct).toFixed(1)+'%</div></div></div>'}).join("")||'<div class="empty">El ranking se activa cuando haya al menos 2 mediciones por participante.</div>';
+ const latest=Array.from(grouped.values()).map(items=>items.sort((a,b)=>String(b.measured_on).localeCompare(String(a.measured_on)))[0]).sort((a,b)=>String(b.measured_on).localeCompare(String(a.measured_on)));
+ $("bodyHistory").innerHTML=latest.map(m=>{const person=members.find(x=>x.id===m.user_id);const bmi=Number(m.weight_kg)/Math.pow(Number(m.height_cm)/100,2);return '<div class="row"><div style="flex:1"><b>'+escapeHtml(person?.display_name||"Participante")+'</b><div class="muted">Altura '+Number(m.height_cm).toFixed(1)+' cm · IMC '+bmi.toFixed(1)+' · '+new Date(m.measured_on+"T12:00:00").toLocaleDateString("es-CL")+'</div></div><div style="text-align:right"><b>'+Number(m.weight_kg).toFixed(1)+' kg · '+Number(m.body_fat_pct).toFixed(1)+'% grasa</b><div class="muted">'+Number(m.lean_mass_kg).toFixed(1)+' kg masa magra</div></div></div>'}).join("")||'<div class="empty">Registra la primera medición.</div>';
 }
 
 function updateRepsVisibility(){const c=$('category').value,e=$('exercise').value;const noReps=(c==='Resistencia'&&['Plancha','Bicicleta','Caminata'].includes(e))||(c==='Boxeo'&&['Boxeo de sombra','Desplazamientos y esquivas','Round de velocidad'].includes(e))||(c==='Running')||(c==='Calistenia'&&e==='Plancha');const needs=!noReps;$('repsField').classList.toggle('hidden',!needs);$('reps').required=needs;if(!needs)$('reps').value=''}
