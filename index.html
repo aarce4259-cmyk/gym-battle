@@ -170,7 +170,7 @@ function categoryRankHtml(){
    groups.forEach(entries=>{
     const byUser=new Map();entries.forEach(w=>{const p=byUser.get(w.user_id);if(!p||Number(w.result)>Number(p.result)||(Number(w.result)===Number(p.result)&&Number(w.reps||0)>Number(p.reps||0)))byUser.set(w.user_id,w)});
     const best=[...byUser.values()].sort((a,b)=>Number(b.result)-Number(a.result)||Number(b.reps||0)-Number(a.reps||0));
-    if(best.length&&best[0].user_id===m.id)crowns++;
+    if(best.length){const top=best[0],tied=best.filter(w=>Number(w.result)===Number(top.result)&&Number(w.reps||0)===Number(top.reps||0));if(tied.some(w=>w.user_id===m.id))crowns++;}
    });
    return {...m,sessions:mine.length,days,crowns,points:mine.length+days*.5+crowns*2};
   }).filter(Boolean).sort((a,b)=>b.points-a.points||b.sessions-a.sessions||b.days-a.days);
@@ -195,7 +195,7 @@ function trainingAnalysisHtml(){
     const reps=list.reduce((s,w)=>s+Number(w.reps||0)*Math.max(1,Number(w.sets)||1),0);
     obs.push('<b>Calistenia:</b> '+list.length+' movimientos y '+reps+' repeticiones/series contabilizadas. El trabajo con peso corporal desarrolla fuerza relativa y resistencia muscular; las cargas equivalentes guardadas son una estimación de volumen, no la fuerza mecánica exacta de cada repetición.');
    }else if(cat==='Running'||cat==='Resistencia'){
-    const dist=list.reduce((s,w)=>s+(noteMetric(w.notes,'Distancia')||Number(w.result)||0),0),times=list.map(w=>noteMetric(w.notes,'tiempo')).filter(x=>x!==null),interval=list.some(w=>String(w.notes||'').includes('Intervalos:'));
+    const dist=list.reduce((s,w)=>s+(noteMetric(w.notes,'Distancia')||(w.unit==='km'?Number(w.result):0)),0),times=list.map(w=>noteMetric(w.notes,'tiempo')).filter(x=>x!==null),interval=list.some(w=>String(w.notes||'').includes('Intervalos:'));
     obs.push('<b>'+cat+':</b> '+list.length+' registros'+(dist?', '+dist.toFixed(2)+' km acumulados en esta sesión':'')+(times.length?', '+times.reduce((a,b)=>a+b,0).toFixed(1)+' min registrados':'')+'. '+(interval?'Los intervalos combinan tramos intensos y recuperación, útiles para trabajar la capacidad de repetir esfuerzos.':'El trabajo continuo puede contribuir a la base aeróbica y la tolerancia al esfuerzo.')+' El ritmo y la frecuencia cardíaca deben interpretarse junto con terreno, clima y percepción del esfuerzo.');
    }else if(cat==='HYROX')obs.push('<b>HYROX:</b> '+list.length+' estaciones/ejercicios registrados. Es un estímulo mixto que combina locomoción, fuerza-resistencia y transiciones; para estimar rendimiento hacen falta tiempos comparables, cargas, distancias y formato de prueba.');
    else if(cat==='Boxeo')obs.push('<b>Boxeo:</b> '+list.length+' bloques registrados. El trabajo de rounds, saco y desplazamientos puede desarrollar coordinación, velocidad de ejecución y acondicionamiento intermitente. Sin duración real, intensidad y pausas no se puede cuantificar la carga cardiovascular.');
