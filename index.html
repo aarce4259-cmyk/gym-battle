@@ -176,7 +176,7 @@ function renderBody(){
 }
 
 function updateRepsVisibility(){const c=$('category').value,e=$('exercise').value;const noReps=(c==='Resistencia'&&['Plancha','Bicicleta','Caminata'].includes(e))||(c==='Boxeo'&&['Boxeo de sombra','Desplazamientos y esquivas','Round de velocidad'].includes(e))||(c==='Running')||(c==='Calistenia'&&e==='Plancha');const needs=!noReps;$('repsField').classList.toggle('hidden',!needs);$('reps').required=needs;if(!needs)$('reps').value=''}
-function updateDipFields(){const e=$('exercise').value,isDip=$('category').value==='Calistenia'&&['Fondos','Fondos lastrados'].includes(e);$('dipModeField').classList.toggle('hidden',!isDip);if(!isDip){$('dipExtraField').classList.add('hidden');return}if(e==='Fondos lastrados')$('dipMode').value='weighted';else $('dipMode').value='bodyweight';updateDipModeFields()}
+function updateDipFields(){const e=$('exercise').value,isDip=$('category').value==='Calistenia'&&['Fondos','Fondos lastrados'].includes(e);$('dipModeField').classList.toggle('hidden',!isDip);if(!isDip){$('dipExtraField').classList.add('hidden');return}$('unit').value='kg';if(e==='Fondos lastrados')$('dipMode').value='weighted';else $('dipMode').value='bodyweight';updateDipModeFields();updateResultGuidance()}
 function updateDipModeFields(){const mode=$('dipMode').value,needs=mode!=='bodyweight';$('dipExtraField').classList.toggle('hidden',!needs);$('dipExtraLabel').textContent=mode==='assisted'?'Asistencia indicada por la máquina (kg)':'Lastre agregado (kg)';$('dipExtraHint').textContent=mode==='assisted'?'Se restará la asistencia a tu peso corporal.':'Se sumará el lastre a tu peso corporal.'}
 function updateResultGuidance(){
  const exercise=$('exercise').value,basis=weightBasis(exercise);
@@ -196,7 +196,7 @@ function updateResultGuidance(){
   $('resultHint').textContent='Mantén siempre la misma modalidad de registro para comparar tus marcas.';
  }
 }
-function updateExerciseOptions(){const c=$('category').value;$('exercise').innerHTML=exercises[c].map(e=>`<option value="${escapeHtml(e)}">${escapeHtml(e)}</option>`).join('');$('unit').value=c==='Calistenia'?'reps':c==='Resistencia'||c==='Running'?'min':c==='HYROX'||c==='Boxeo'||c==='HIIT'?'s':'kg';updateRepsVisibility();updateResultGuidance()}
+function updateExerciseOptions(){const c=$('category').value;$('exercise').innerHTML=exercises[c].map(e=>`<option value="${escapeHtml(e)}">${escapeHtml(e)}</option>`).join('');$('unit').value=c==='Calistenia'?'reps':c==='Resistencia'||c==='Running'?'min':c==='HYROX'||c==='Boxeo'||c==='HIIT'?'s':'kg';updateRepsVisibility();updateResultGuidance();updateDipFields()}
 async function start(){
  if(!configured){msg('authMsg','Antes de usarla, configura SUPABASE_URL, SUPABASE_ANON_KEY y TEAM_CODE en este archivo. Sigue el README.');return}
  sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
