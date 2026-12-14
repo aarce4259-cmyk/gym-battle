@@ -27,14 +27,20 @@
 <section id="ranking" class="card hidden"><h2>Ranking general</h2><p class="muted">Puntos por actividad: 3 puntos por entrenamiento registrado. Los récords se comparan solo dentro del mismo ejercicio y unidad.</p><div id="rankList"></div><h2 style="margin-top:20px">PR · Mejores marcas por ejercicio</h2><p class="muted">Mejor marca personal de cada participante, comparada con el resto del equipo.</p><div id="recordsList"></div></section>
 <section id="history" class="card hidden"><h2>Historial compartido</h2><div class="field"><label>Filtrar participante</label><select id="filter"><option value="">Todos</option></select></div><div id="historyList"></div></section>
 <section id="timer" class="card hidden">
-<h2>GYM BATTLE TIMER</h2>
-<div style="background:#11161d;border:1px solid var(--line);border-radius:16px;padding:26px 18px;text-align:center;margin-top:12px">
- <div id="timerClock" style="font-size:64px;font-weight:900;letter-spacing:2px;line-height:1.25;margin:12px 0;color:var(--gold);font-variant-numeric:tabular-nums">00:45</div>
- <div class="muted" id="timerMessage">Listo para entrenar</div>
-</div>
-<div class="grid2" style="margin-top:14px"><button class="primary" id="timerStart">Iniciar</button><button class="secondary" id="timerPause">Pausar</button></div>
-<button class="secondary" id="timerReset" style="width:100%;margin-top:8px">Reiniciar</button>
-</section>
+ <h2>GYM BATTLE TIMER</h2>
+ <div class="grid2" style="margin-top:12px">
+  <div class="field"><label>Trabajo (segundos)</label><input id="timerWork" type="number" min="1" max="3600" value="45"></div>
+  <div class="field"><label>Descanso (segundos)</label><input id="timerRest" type="number" min="0" max="3600" value="15"></div>
+ </div>
+ <div class="field"><label>Número de rondas</label><input id="timerRounds" type="number" min="1" max="30" value="5"></div>
+ <div style="background:#11161d;border:1px solid var(--line);border-radius:16px;padding:26px 18px;text-align:center;margin-top:12px">
+  <div class="badge" id="timerPhase">LISTO</div>
+  <div id="timerClock" style="font-size:64px;font-weight:900;letter-spacing:2px;line-height:1.25;margin:12px 0;color:var(--gold);font-variant-numeric:tabular-nums">00:45</div>
+  <div class="muted" id="timerInfo">Ronda 1 de 5</div><div class="muted" id="timerMessage">Listo para entrenar</div>
+ </div>
+ <div class="grid2" style="margin-top:14px"><button class="primary" id="timerStart">Iniciar</button><button class="secondary" id="timerPause">Pausar</button></div>
+ <button class="secondary" id="timerReset" style="width:100%;margin-top:8px">Reiniciar</button>
+ </section>
 <section class="card"><div class="row"><div><b id="myName">Mi cuenta</b><div class="muted" id="myEmail"></div></div><button class="secondary" id="logout">Cerrar sesión</button></div></section>
 </section><div class="foot">GYM BATTLE · REGISTRO DEPORTIVO ENTRE AMIGOS</div>
 </main>
@@ -113,38 +119,50 @@ $('logout').onclick=async()=>{await sb.auth.signOut();showAuth()};
 $('category').onchange=updateExerciseOptions;$('filter').onchange=render;$('workoutDate').value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);updateExerciseOptions();
 $('saveWorkout').onclick=async()=>{const result=Number($('result').value),exercise=$('exercise').value.trim(),sets=Number($('sets').value);if(!exercise||!Number.isFinite(result)||result<=0){msg('saveMsg','Ingresa un ejercicio y un resultado válido.');return}if(!Number.isInteger(sets)||sets<1){msg('saveMsg','Indica la cantidad de series (mínimo 1).');return}const workout_date=$('workoutDate').value;if(!workout_date){msg('saveMsg','Selecciona la fecha del entrenamiento.');return}const payload={team_id:profile.team_id,user_id:user.id,category:$('category').value,exercise,result,unit:$('unit').value,workout_date,sets,notes:$('notes').value.trim()};const {error}=await sb.from('workouts').insert(payload);if(error){msg('saveMsg',error.message);return}$('result').value='';$('sets').value='';$('notes').value='';msg('saveMsg','¡Marca guardada!');await loadAll();document.querySelector('[data-tab="home"]').click()};
 
-const TIMER_DEFAULT=45;
-let timerInterval=null,timerEndsAt=0,timerRemaining=TIMER_DEFAULT,timerRunning=false,timerPaused=false,timerLastBeep=0;
+const TIMER_DEFAULT=45,TIMER_REST_DEFAULT=15,TIMER_ROUNDS_DEFAULT=5;
+let timerInterval=null,timerEndsAt=0,timerRemaining=TIMER_DEFAULT,timerRunning=false,timerPaused=false,timerLastBeep=0,timerPhase='work',timerRound=1,timerTotalRounds=TIMER_ROUNDS_DEFAULT;
 function timerBeep(freq=880,duration=180){
  try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;const ctx=new Ctx();const osc=ctx.createOscillator(),gain=ctx.createGain();osc.frequency.value=freq;osc.type='sine';gain.gain.setValueAtTime(.12,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+duration/1000);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+duration/1000);osc.onended=()=>ctx.close()}catch(e){}
 }
+function timerConfig(){
+ const work=Math.max(1,Math.min(3600,Math.floor(Number($('timerWork').value)||TIMER_DEFAULT)));
+ const rest=Math.max(0,Math.min(3600,Math.floor(Number($('timerRest').value)||0)));
+ const rounds=Math.max(1,Math.min(30,Math.floor(Number($('timerRounds').value)||TIMER_ROUNDS_DEFAULT)));
+ $('timerWork').value=work;$('timerRest').value=rest;$('timerRounds').value=rounds;
+ return {work,rest,rounds};
+}
 function timerDisplay(seconds){const v=Math.max(0,Math.ceil(seconds));$('timerClock').textContent=String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0')}
+function timerUpdateLabels(){$('timerPhase').textContent=timerPhase==='work'?'TRABAJO':'DESCANSO';$('timerInfo').textContent='Ronda '+timerRound+' de '+timerTotalRounds}
 function timerStop(){clearInterval(timerInterval);timerInterval=null;timerRunning=false}
+function timerFinish(){timerStop();timerRemaining=0;timerPaused=false;timerDisplay(0);$('timerPhase').textContent='FINALIZADO';$('timerInfo').textContent=timerTotalRounds+' rondas completadas';$('timerMessage').textContent='¡Entrenamiento terminado!';timerBeep(1050,650)}
+function timerAdvance(){
+ const cfg=timerConfig();
+ if(timerPhase==='work'&&cfg.rest>0){timerPhase='rest';timerRemaining=cfg.rest;$('timerMessage').textContent='¡Descanso!';timerBeep(760,250)}
+ else{if(timerRound>=timerTotalRounds){timerFinish();return}timerRound++;timerPhase='work';timerRemaining=cfg.work;$('timerMessage').textContent='¡A trabajar!';timerBeep(980,250)}
+ timerUpdateLabels();timerDisplay(timerRemaining);timerEndsAt=Date.now()+timerRemaining*1000;
+}
 function timerTick(){
  if(!timerRunning)return;
- timerRemaining=Math.max(0,(timerEndsAt-Date.now())/1000);
- timerDisplay(timerRemaining);
- const left=Math.ceil(timerRemaining);
- if(left>0&&left<=5&&left!==timerLastBeep){timerLastBeep=left;timerBeep(650,100)}
- if(timerRemaining<=0){timerStop();timerRemaining=0;timerDisplay(0);timerPaused=false;$('timerMessage').textContent='¡Tiempo terminado!';timerBeep(1050,500)}
+ timerRemaining=Math.max(0,(timerEndsAt-Date.now())/1000);timerDisplay(timerRemaining);
+ const left=Math.ceil(timerRemaining);if(left>0&&left<=5&&left!==timerLastBeep){timerLastBeep=left;timerBeep(650,100)}
+ if(timerRemaining<=0)timerAdvance();
 }
 function timerStart(){
- if(timerRunning)return;
- if(timerRemaining<=0)timerRemaining=TIMER_DEFAULT;
+ if(timerRunning)return;if(timerRemaining<=0)timerReset();
  timerEndsAt=Date.now()+timerRemaining*1000;timerRunning=true;timerPaused=false;timerLastBeep=0;
- $('timerMessage').textContent='Temporizador en marcha';timerTick();
- if(timerRunning)timerInterval=setInterval(timerTick,100);
+ $('timerMessage').textContent=timerPhase==='work'?'Trabajo en marcha':'Descanso en marcha';timerTick();if(timerRunning)timerInterval=setInterval(timerTick,100);
 }
 function timerPauseRun(){
- if(timerRunning){timerRemaining=Math.max(0,(timerEndsAt-Date.now())/1000);timerStop();timerPaused=true;timerDisplay(timerRemaining);$('timerMessage').textContent='Pausado'}
- else if(timerPaused){timerStart()}
+ if(timerRunning){timerRemaining=Math.max(0,(timerEndsAt-Date.now())/1000);timerStop();timerPaused=true;timerDisplay(timerRemaining);$('timerMessage').textContent='Pausado';$('timerPause').textContent='Continuar'}
+ else if(timerPaused){$('timerPause').textContent='Pausar';timerStart()}
 }
 function timerReset(){
- timerStop();timerPaused=false;timerRemaining=TIMER_DEFAULT;timerLastBeep=0;timerDisplay(TIMER_DEFAULT);$('timerMessage').textContent='Listo para entrenar';$('timerPause').textContent='Pausar';
+ timerStop();timerPaused=false;timerPhase='work';timerRound=1;const cfg=timerConfig();timerTotalRounds=cfg.rounds;timerRemaining=cfg.work;timerLastBeep=0;
+ timerUpdateLabels();timerDisplay(timerRemaining);$('timerMessage').textContent='Listo para entrenar';$('timerPause').textContent='Pausar';
 }
 $('timerStart').onclick=timerStart;$('timerPause').onclick=timerPauseRun;$('timerReset').onclick=timerReset;
+['timerWork','timerRest','timerRounds'].forEach(id=>$(id).addEventListener('change',timerReset));
 timerReset();
-
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['home','add','timer','ranking','history'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));if(b.dataset.tab==='history')render()});
 start();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
