@@ -64,7 +64,7 @@ const configured = Boolean(
 let sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let user = null, profile = null, members = [], workouts = [], bodyMetrics = [];
 const exercises={
-'Musculación':['Press banca','Press inclinado con mancuernas','Aperturas en máquina (Pec Deck)','Sentadilla','Peso muerto','Press militar','Dominadas lastradas','Remo con barra','Curl bíceps','Fondos lastrados','Prensa','Hip thrust'],
+'Musculación':['Press banca','Press inclinado con mancuernas','Aperturas en máquina (Pec Deck)','Sentadilla','Peso muerto','Press militar','Dominadas lastradas','Remo con barra','Curl bíceps','Extensión de tríceps en polea','Press francés','Extensión de tríceps sobre cabeza con mancuerna','Patada de tríceps con mancuerna','Fondos lastrados','Prensa','Hip thrust'],
 'HYROX':['SkiErg','Sled push','Sled pull','Burpee broad jumps','Remo','Farmer carry','Sandbag lunges','Wall balls','Carrera 1 km'],
 'Calistenia':['Flexiones','Dominadas','Fondos','Sentadillas','Abdominales','Plancha','Dominadas lastradas','Fondos lastrados'],
 'Resistencia':['Plancha','Carrera','Bicicleta','Caminata','Remo','SkiErg','Cuerda'],
@@ -78,10 +78,10 @@ function showApp(){ $('auth').classList.add('hidden');$('app').classList.remove(
 function escapeHtml(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function weightBasis(exercise=''){
  const e=exercise.toLowerCase();
- if(['press inclinado con mancuernas','curl bíceps'].includes(e))return 'per-dumbbell';
+ if(['press inclinado con mancuernas','curl bíceps','extensión de tríceps sobre cabeza con mancuerna','patada de tríceps con mancuerna'].includes(e))return 'per-dumbbell';
  if(e==='aperturas en máquina (pec deck)')return 'machine-stack';
  if(['fondos','fondos lastrados'].includes(e))return 'bodyweight-effective';
- if(['press banca','sentadilla','peso muerto','press militar','remo con barra'].includes(e))return 'total-bar';
+ if(['press banca','sentadilla','peso muerto','press militar','remo con barra','press francés'].includes(e))return 'total-bar';
  return 'standard';
 }
 function fmt(w){
