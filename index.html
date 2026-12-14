@@ -208,9 +208,9 @@ const strengthRatios={'Press banca':{male:[0.50,1.00,1.25,1.50,2.00],female:[0.3
 const strengthLevels=['Bronce','Plata','Oro','Platino','Diamante'];
 function latestBodyweight(uid){const row=bodyMetrics.filter(m=>m.user_id===uid&&Number(m.weight_kg)>0).sort((a,b)=>String(b.measured_on).localeCompare(String(a.measured_on)))[0];return row?Number(row.weight_kg):null}
 function latestBenchmarkSex(uid){const row=bodyMetrics.filter(m=>m.user_id===uid&&['male','female'].includes(m.formula_sex)).sort((a,b)=>String(b.measured_on).localeCompare(String(a.measured_on)))[0];return row?.formula_sex||null}
-function benchmarkLevel(exercise,uid){
+function benchmarkLevel(exercise,uid,records=workouts){
  const bw=latestBodyweight(uid),sex=latestBenchmarkSex(uid),standards=strengthRatios[exercise];if(!bw||!sex||!standards)return null;
- const candidates=workouts.filter(w=>w.user_id===uid&&w.exercise===exercise&&w.unit==='kg'&&Number(w.result)>0&&Number(w.reps)>=1&&Number(w.reps)<=10);if(!candidates.length)return null;
+ const candidates=records.filter(w=>w.user_id===uid&&w.exercise===exercise&&w.unit==='kg'&&Number(w.result)>0&&Number(w.reps)>=1&&Number(w.reps)<=10);if(!candidates.length)return null;
  const best=candidates.map(w=>({w,oneRM:Number(w.result)*(1+Number(w.reps)/30)})).sort((a,b)=>b.oneRM-a.oneRM)[0];
  const ratio=best.oneRM/bw,thresholds=standards[sex];let level=-1;thresholds.forEach((v,i)=>{if(ratio>=v)level=i});
  return {level,ratio,oneRM:best.oneRM,bw,sex,exercise};
@@ -235,7 +235,7 @@ function renderData(){
    else if(cat==='HYROX')lines.push('<b>HYROX:</b> '+list.length+' estaciones. Combina resistencia y fuerza-resistencia; comparar rendimiento exige registrar distancias, cargas y tiempos bajo el mismo formato.');
   });
   const dayLabel=new Date(date+'T12:00:00').toLocaleDateString('es-CL',{day:'numeric',month:'long',year:'numeric'});
-  const benchmark=items.filter(w=>strengthRatios[w.exercise]&&Number(w.reps)>=1&&Number(w.reps)<=10).map(w=>{const b=benchmarkLevel(w.exercise,uid);return b?'<div class="muted">'+w.exercise+': nivel '+(b.level<0?'Base':strengthLevels[b.level])+' · '+b.ratio.toFixed(2)+'× peso corporal</div>':''}).filter(Boolean).join('');
+  const benchmark=items.filter(w=>strengthRatios[w.exercise]&&Number(w.reps)>=1&&Number(w.reps)<=10).map(w=>{const b=benchmarkLevel(w.exercise,uid,items);return b?'<div class="muted">'+w.exercise+': nivel de esta sesión '+(b.level<0?'Base':strengthLevels[b.level])+' · '+b.ratio.toFixed(2)+'× peso corporal</div>':''}).filter(Boolean).join('');
   return '<div class="card" style="margin:10px 0;padding:14px"><div class="row" style="padding-top:0"><div><b>'+escapeHtml(name)+' · '+dayLabel+'</b><div class="muted">'+items.length+' ejercicios registrados · '+muscles.map(escapeHtml).join(' / ')+'</div></div><span class="badge">DATOS</span></div><div style="font-size:13px;line-height:1.65;margin-top:10px">'+lines.join('<br><br>')+(benchmark?'<br><br><b>Referencia internacional:</b>'+benchmark:'')+'<br><br><b>Lectura:</b> una sesión describe el estímulo del día; la adaptación se evalúa con tendencias de varias semanas y recuperación, no con una sola sesión.</div></div>';
  }).join('')||'<div class="empty">Cuando el equipo registre sesiones aparecerán los análisis por fecha.</div>';
 }
