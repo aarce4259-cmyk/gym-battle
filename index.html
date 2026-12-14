@@ -84,13 +84,32 @@ async function loadAll(){
  render();
 }
 function render(){
- const counts=members.map(m=>({...m,count:workouts.filter(w=>w.user_id===m.id).length,points:workouts.filter(w=>w.user_id===m.id).length*3})).sort((a,b)=>b.points-a.points);
+ const exerciseGroups=new Map();
+ workouts.forEach(w=>{const key=w.exercise.toLowerCase()+'|'+w.unit;if(!exerciseGroups.has(key))exerciseGroups.set(key,[]);exerciseGroups.get(key).push(w)});
+ const bestByGroup=new Map();
+ exerciseGroups.forEach((entries,key)=>{
+  const best=new Map();
+  entries.forEach(w=>{const prev=best.get(w.user_id);if(!prev||Number(w.result)>Number(prev.result)||(Number(w.result)===Number(prev.result)&&Number(w.reps||0)>Number(prev.reps||0)))best.set(w.user_id,w)});
+  const sorted=[...best.values()].sort((a,b)=>Number(b.result)-Number(a.result)||Number(b.reps||0)-Number(a.reps||0));
+  bestByGroup.set(key,sorted);
+ });
+ const champions=new Map();
+ bestByGroup.forEach(list=>{if(!list.length)return;const top=list[0];const tied=list.filter(w=>Number(w.result)===Number(top.result)&&Number(w.reps||0)===Number(top.reps||0));tied.forEach(w=>champions.set(w.user_id,(champions.get(w.user_id)||0)+1))});
+ const counts=members.map(m=>{
+  const mine=workouts.filter(w=>w.user_id===m.id);
+  const days=new Set(mine.map(w=>w.workout_date||String(w.created_at||'').slice(0,10)).filter(Boolean)).size;
+  const volume=mine.reduce((sum,w)=>sum+(w.unit==='kg'&&Number(w.reps)>0?Number(w.result)*Number(w.reps)*Math.max(1,Number(w.sets)||1):0),0);
+  const crowns=champions.get(m.id)||0;
+  const points=days*0.5+crowns*2;
+  return {...m,count:mine.length,days,volume,crowns,points};
+ }).sort((a,b)=>b.points-a.points||b.crowns-a.crowns||b.days-a.days||b.volume-a.volume);
  $('total').textContent=workouts.length;$('players').textContent=`${members.length}/8`;$('exercises').textContent=new Set(workouts.map(w=>w.exercise.toLowerCase())).size;
- const rankHtml=counts.map((m,i)=>`<div class="row"><span class="rank">#${i+1}</span><div style="flex:1"><b>${escapeHtml(m.display_name)}</b><div class="muted">${m.count} entrenamientos</div></div><b style="color:var(--gold)">${m.points} pts</b></div>`).join('')||'<div class="empty">Todavía no hay participantes.</div>';
- $('homeRanking').innerHTML=rankHtml;$('rankList').innerHTML=rankHtml;
+ const rankHtml=counts.map((m,i)=>`<div class="row"><span class="rank">#${i+1}</span><div style="flex:1"><b>${escapeHtml(m.display_name)}</b><div class="muted">${m.days} días · ${m.crowns} 🏆 primeros puestos · ${m.volume.toLocaleString('es-CL',{maximumFractionDigits:1})} kg volumen</div></div><b style="color:var(--gold)">${m.points.toLocaleString('es-CL',{maximumFractionDigits:1})} pts</b></div>`).join('')||'<div class="empty">Todavía no hay participantes.</div>';
+ $('homeRanking').innerHTML=rankHtml;
+ $('rankList').innerHTML='<div class="notice">Puntuación: 0,5 puntos por cada día distinto de entrenamiento + 2 puntos por cada ejercicio en el que consigas el primer puesto. El volumen de fuerza se calcula como kg × repeticiones × series y sirve como estadística adicional.</div>'+rankHtml;
  $('recent').innerHTML=workouts.slice(0,5).map(w=>`<div class="row"><div><b>${escapeHtml(w.exercise)}</b><div class="muted">${escapeHtml(w.display_name||members.find(m=>m.id===w.user_id)?.display_name||'Participante')} · ${escapeHtml(w.category)} · ${new Date((w.workout_date||w.created_at.slice(0,10))+'T12:00:00').toLocaleDateString('es-CL')}</div></div><div style="text-align:right"><b style="color:var(--gold)">${fmt(w)}${w.reps?' × '+w.reps+' reps':''}</b>${w.sets?'<div class="muted">'+w.sets+' series</div>':''}</div></div>`).join('')||'<div class="empty">Sé el primero en registrar una marca.</div>';
- const keys=[...new Set(workouts.map(w=>w.exercise.toLowerCase()+'|'+w.unit))];
-  $('recordsList').innerHTML=keys.map(k=>{const entries=workouts.filter(w=>w.exercise.toLowerCase()+'|'+w.unit===k);const bestByPlayer=new Map();entries.forEach(w=>{const prev=bestByPlayer.get(w.user_id);if(!prev||Number(w.result)>Number(prev.result))bestByPlayer.set(w.user_id,w)});const list=[...bestByPlayer.values()].sort((a,b)=>Number(b.result)-Number(a.result));return `<div class="row"><div style="flex:1"><b>${escapeHtml(list[0].exercise)}</b><div class="muted">${list.slice(0,3).map((w,i)=>`${i+1}. ${escapeHtml(w.display_name||members.find(m=>m.id===w.user_id)?.display_name||'Participante')}: ${fmt(w)}${w.reps?' × '+w.reps+' reps':''} · PR`).join('<br>')}</div></div></div>`}).join('')||'<div class="empty">Aún no hay récords.</div>';
+ const keys=[...exerciseGroups.keys()];
+ $('recordsList').innerHTML=keys.map(k=>{const list=bestByGroup.get(k)||[];return `<div class="row"><div style="flex:1"><b>${escapeHtml(list[0].exercise)}</b><div class="muted">${list.slice(0,3).map((w,i)=>`${i+1}. ${escapeHtml(w.display_name||members.find(m=>m.id===w.user_id)?.display_name||'Participante')}: ${fmt(w)}${w.reps?' × '+w.reps+' reps':''}${i===0?' 🏆':''}`).join('<br>')}</div></div></div>`}).join('')||'<div class="empty">Aún no hay récords.</div>';
  const filter=$('filter').value; $('historyList').innerHTML=workouts.filter(w=>!filter||w.user_id===filter).map(w=>`<div class="row"><div style="flex:1"><b>${escapeHtml(w.exercise)}</b><div class="muted">${escapeHtml(w.display_name||members.find(m=>m.id===w.user_id)?.display_name||'Participante')} · ${escapeHtml(w.category)} · ${new Date((w.workout_date||w.created_at.slice(0,10))+'T12:00:00').toLocaleDateString('es-CL')}</div>${w.notes?`<div class="muted">${escapeHtml(w.notes)}</div>`:''}</div><div style="text-align:right"><b style="color:var(--gold)">${fmt(w)}${w.reps?' × '+w.reps+' reps':''}</b>${w.sets?'<div class="muted">'+w.sets+' series</div>':''}</div></div>`).join('')||'<div class="empty">Sin registros.</div>';
  $('filter').innerHTML='<option value="">Todos</option>'+members.map(m=>`<option value="${m.id}">${escapeHtml(m.display_name)}</option>`).join('');
 }
