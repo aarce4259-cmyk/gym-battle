@@ -31,12 +31,23 @@
 </main>
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-const SUPABASE_URL= "https://mrqmlkoykeaqdnjzxzgf.supabase.co";
-const SUPABASE_ANON_KEY= "sb_publishable_q-syAPDzrNmHm-iGmtnNjA_4POQ4akL" ;
-const TEAM_CODE="GB8-CHILE-2027-AX9K";
-const $=id=>document.getElementById(id);
-const configured=!SUPABASE_URL.startsWith('https://')?false:!SUPABASE_URL.includes('REEMPLAZA');
-let sb=null,user=null,profile=null,workouts=[],members=[];
+
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const SUPABASE_URL = "https://mrqmlkoykeaqdnjzxzgf.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_q-syAPDzrNmHm-iGmtnNjA_4POQ4akL";
+const TEAM_CODE = "GB8-CHILE-2027-AX9K";
+
+const $ = id => document.getElementById(id);
+
+const configured = Boolean(
+  SUPABASE_URL &&
+  SUPABASE_ANON_KEY &&
+  TEAM_CODE &&
+  !TEAM_CODE.includes("GB8-CHILE-2027-AX9K")
+);
+
+let sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const exercises={
 'Musculación':['Press banca','Sentadilla','Peso muerto','Press militar','Dominadas lastradas','Remo con barra','Curl bíceps','Fondos lastrados','Prensa','Hip thrust'],
 'HYROX':['SkiErg','Sled push','Sled pull','Burpee broad jumps','Remo','Farmer carry','Sandbag lunges','Wall balls','Carrera 1 km'],
