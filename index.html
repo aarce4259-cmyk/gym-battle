@@ -85,7 +85,14 @@ async function start(){
 async function onSession(session){
  user=session.user;const {data,error}=await sb.from('profiles').select('*').eq('id',user.id).single();
  if(error){msg('authMsg','No se pudo cargar tu perfil: '+error.message);return}
- profile=data;showApp();try{await loadAll()}catch(e){msg('saveMsg',e.message)}
+ profile=data;
+msg('authMsg','Perfil cargado. Abriendo GYM BATTLE...');
+showApp();
+try {
+  await loadAll();
+} catch(e) {
+  msg('authMsg','Error al cargar GYM BATTLE: '+e.message);
+}
 }
 $('signup').onclick=async()=>{if(!configured)return start();const email=$('email').value.trim(),password=$('password').value,display_name=$('displayName').value.trim(),code=$('joinCode').value.trim();if(!display_name||!email||password.length<8||code!==TEAM_CODE){msg('authMsg','Completa nombre, correo, contraseña (8+) y código correcto.');return}msg('authMsg','Creando cuenta...');const {data,error}=await sb.auth.signUp({email,password,options:{data:{display_name,team_code:code}}});msg('authMsg',error?error.message:'Cuenta creada. Si se solicita, confirma tu correo y luego inicia sesión.');if(data.session)await onSession(data.session)};
 $('login').onclick=async()=>{try{if(!configured)return start();msg('authMsg','Iniciando sesión...');const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){msg('authMsg',error.message);return}msg('authMsg','Sesión iniciada correctamente.');if(data.session)await onSession(data.session)}catch(e){msg('authMsg','Error de conexión: '+e.message)}};
