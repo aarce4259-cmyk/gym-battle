@@ -594,7 +594,7 @@ $('saveWorkout').onclick=async()=>{
  if($('category').value==='HYROX'){
   const exercise=$('exercise').value,minutes=Number($('hyroxMinutes').value||0),seconds=Number($('hyroxSeconds').value||0),distance=Number($('hyroxDistance').value),reps=Number($('hyroxReps').value),load=Number($('hyroxLoad').value);
   if(exercise==='Carrera 1 km'){
-   const splits=Array.from({length:8},(_,i)=>{const raw=$('hyroxSplit'+(i+1)).value.trim();const m=raw.match(/^(\d{1,2}):(\d{2})$/);return m?Number(m[1])*60+Number(m[2]):NaN});
+   const splits=Array.from({length:8},(_,i)=>{const raw=$('hyroxSplit'+(i+1)).value.trim();const m=raw.match(/^(\d{1,2}):(\d{2})$/);return m&&Number(m[2])<60?Number(m[1])*60+Number(m[2]):NaN});
    if(splits.some(v=>!Number.isFinite(v)||v<=0||v%1!==0)){msg('saveMsg','Completa los 8 parciales con formato mm:ss. Ejemplo: 04:35.');return}
    const totalSeconds=splits.reduce((a,b)=>a+b,0),average=totalSeconds/8,fastest=Math.min(...splits),slowest=Math.max(...splits),splitText=splits.map(formatClock).join(',');
    const workout_date=$('workoutDate').value;if(!workout_date){msg('saveMsg','Selecciona la fecha del entrenamiento.');return}
