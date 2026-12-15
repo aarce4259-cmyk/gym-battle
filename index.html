@@ -85,6 +85,14 @@
 <section class="card"><div class="row"><div><b id="myName">Mi cuenta</b><div class="muted" id="myEmail"></div></div><button class="secondary" id="logout">Cerrar sesión</button></div></section>
 </section><div class="foot">GYM BATTLE · REGISTRO DEPORTIVO ENTRE AMIGOS</div>
 </main>
+<script>
+window.__gymBattleStartupWatchdog = window.setTimeout(() => {
+  const status = document.getElementById('authMsg');
+  if (status && status.textContent.trim() === 'Preparando GYM BATTLE y su conexión...') {
+    status.textContent = 'La página abrió, pero el navegador no terminó de ejecutar el módulo de GYM BATTLE. Esto apunta a un problema de carga o publicación del JavaScript; prueba recargar la página o abrirla en otro navegador.';
+  }
+}, 15000);
+</script>
 <script type="module">
 let createClient;
 const loadWithTimeout = (promise, label, ms = 10000) => Promise.race([
@@ -123,7 +131,7 @@ const configured = Boolean(
   !TEAM_CODE.includes('REEMPLAZA')
 );
 
-let sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);\nclearTimeout(window.__gymBattleStartupWatchdog);
 let user = null, profile = null, members = [], workouts = [], bodyMetrics = [];
 let historyRealtimeChannel = null, historyRefreshTimer = null;
 const exercises={
