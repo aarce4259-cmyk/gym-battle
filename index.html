@@ -61,7 +61,7 @@
  <input id="historyDate" type="hidden">
  <div class="dash-panel" style="margin:12px 0"><div class="dash-title"><div><h2>🗓️ Calendario de actividad</h2><p>Toca un día para consultar sus sesiones.</p></div><span>📅</span></div><div id="historyCalendar"></div></div>
  <div class="grid2">
-  <div class="field"><label>Indicador de tendencia</label><select id="historyMetric"><option value="workouts">Entrenamientos</option><option value="volume">Volumen de fuerza</option><option value="weight">Peso corporal</option><option value="height">Altura</option><option value="age">Edad</option><option value="fat">Grasa corporal estimada</option></select></div>
+  <div class="field"><label>Indicador de tendencia</label><select id="historyMetric"><option value="workouts">Entrenamientos</option><option value="volume">Volumen de fuerza</option><option value="weight">Peso corporal</option><option value="bmi">Índice de masa corporal (IMC)</option><option value="fat">Grasa corporal estimada (%)</option><option value="lean">Masa magra (kg)</option><option value="age">Edad</option></select></div>
  </div>
  <div class="dash-panel" style="margin:12px 0"><div class="dash-title"><div><h2 id="historyChartTitle">📈 Tendencia de entrenamiento</h2><p id="historyRange"></p></div><span>📊</span></div><div id="historyChart"></div><div id="historyChartNote" class="dash-foot"></div></div>
  <div id="historyInsights" class="dash-kpis" style="margin:12px 0"></div>
@@ -320,15 +320,15 @@ function renderHistory(){
  const metric=$('historyMetric').value||'workouts';
  const days=[];for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1))days.push(iso(d));
  let points=days.map(day=>{
-  if(metric==='weight'||metric==='height'||metric==='age'||metric==='fat'){
-   const rows=bodyMetrics.filter(m=>(!filter||m.user_id===filter)&&String(m.measured_on)===day).filter(m=>metric==='weight'?Number(m.weight_kg)>0:metric==='height'?Number(m.height_cm)>0:metric==='age'?Number(m.age_years)>0:m.body_fat_pct!==null&&m.body_fat_pct!==undefined);
-   return rows.length?rows.reduce((a,m)=>a+Number(metric==='weight'?m.weight_kg:metric==='height'?m.height_cm:metric==='age'?m.age_years:m.body_fat_pct),0)/rows.length:null;
+  if(['weight','bmi','age','fat','lean'].includes(metric)){
+   const rows=bodyMetrics.filter(m=>(!filter||m.user_id===filter)&&String(m.measured_on)===day).filter(m=>metric==='weight'?Number(m.weight_kg)>0:metric==='bmi'?Number(m.weight_kg)>0&&Number(m.height_cm)>0:metric==='age'?Number(m.age_years)>0:metric==='fat'?m.body_fat_pct!==null&&m.body_fat_pct!==undefined:m.lean_mass_kg!==null&&m.lean_mass_kg!==undefined);
+   return rows.length?rows.reduce((a,m)=>a+(metric==='weight'?Number(m.weight_kg):metric==='bmi'?Number(m.weight_kg)/Math.pow(Number(m.height_cm)/100,2):metric==='age'?Number(m.age_years):metric==='fat'?Number(m.body_fat_pct):Number(m.lean_mass_kg)),0)/rows.length:null;
   }
   const rows=selected.filter(w=>workoutDay(w)===day);
   return metric==='volume'?rows.reduce((sum,w)=>sum+(w.unit==='kg'&&Number(w.reps)>0?Number(w.result)*(weightBasis(w.exercise)==='per-dumbbell'?2:1)*Number(w.reps)*Math.max(1,Number(w.sets)||1):0),0):new Set(rows.map(w=>w.user_id)).size?rows.length:0;
  });
- const titles={workouts:'Entrenamientos por día',volume:'Volumen de fuerza estimado',weight:'Evolución del peso corporal',height:'Evolución de la altura',age:'Evolución de la edad registrada',fat:'Evolución de grasa corporal estimada'};
- const units={workouts:'registros',volume:'kg·repetición·series',weight:'kg',height:'cm',age:'años',fat:'%'};
+ const titles={workouts:'Entrenamientos por día',volume:'Volumen de fuerza estimado',weight:'Evolución del peso corporal',bmi:'Evolución del índice de masa corporal (IMC)',age:'Evolución de la edad registrada',fat:'Evolución del porcentaje de grasa corporal',lean:'Evolución de la masa magra'};
+ const units={workouts:'registros',volume:'kg·repetición·series',weight:'kg',bmi:'IMC',age:'años',fat:'%',lean:'kg'};
  $('historyChartTitle').textContent=titles[metric];
  const valid=points.map((v,i)=>v===null?null:{v,i}).filter(Boolean);
  if(valid.length){
@@ -339,7 +339,7 @@ function renderHistory(){
   const circles=coords.map((p,i)=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="3.5" fill="#f0c66b"><title>'+days[valid[i].i]+': '+valid[i].v.toFixed(1)+' '+units[metric]+'</title></circle>').join('');
   $('historyChart').innerHTML='<svg viewBox="0 0 600 170" role="img" aria-label="'+titles[metric]+'" style="width:100%;height:auto;overflow:visible"><line x1="28" y1="132" x2="572" y2="132" stroke="#46515e"/><line x1="28" y1="82" x2="572" y2="82" stroke="#303b48" stroke-dasharray="4 5"/><line x1="28" y1="32" x2="572" y2="32" stroke="#303b48" stroke-dasharray="4 5"/><polyline points="'+poly+'" fill="none" stroke="#e2b95e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+circles+labels+'</svg><div class="row"><b>'+min.toFixed(1)+' '+units[metric]+'</b><b style="color:var(--gold)">'+max.toFixed(1)+' '+units[metric]+'</b></div>';
  }else $('historyChart').innerHTML='<div class="empty">Todavía no hay datos suficientes para graficar este indicador en el período.</div>';
- $('historyChartNote').textContent=metric==='fat'?'Porcentaje estimado, disponible solo cuando se registran las medidas necesarias.':metric==='weight'?'El gráfico muestra el promedio del equipo cuando está seleccionado “Todo el equipo”.':metric==='height'?'La altura suele cambiar poco; registra con el mismo criterio para observar variaciones.':metric==='age'?'Edad declarada en cada medición. El gráfico conserva la edad registrada en esa fecha.':'*Volumen estimado en ejercicios con carga, repeticiones y series; no suma cardio ni tiempos.';
+ $('historyChartNote').textContent=metric==='fat'?'Porcentaje estimado mediante la fórmula corporal; requiere las medidas necesarias.':metric==='lean'?'Masa magra estimada en kg; se calcula cuando hay datos suficientes para estimar grasa corporal.':metric==='bmi'?'IMC calculado como peso (kg) dividido por estatura al cuadrado (m²). Es un indicador orientativo y no distingue músculo de grasa.':metric==='weight'?'El gráfico muestra el promedio del equipo cuando está seleccionado “Todo el equipo”.':metric==='age'?'Edad declarada en cada medición. El gráfico conserva la edad registrada en esa fecha.':'*Volumen estimado en ejercicios con carga, repeticiones y series; no suma cardio ni tiempos.';
  const monthStart=new Date(ref.getFullYear(),ref.getMonth(),1),monthEnd=new Date(ref.getFullYear(),ref.getMonth()+1,0),offset=(monthStart.getDay()+6)%7;
  const active=new Set(workouts.filter(w=>(!filter||w.user_id===filter)&&workoutDay(w).slice(0,7)===selectedDate.slice(0,7)).map(workoutDay));
  let cal='<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center">'+['L','M','X','J','V','S','D'].map(x=>'<small class="muted">'+x+'</small>').join('');
