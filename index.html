@@ -338,7 +338,8 @@ function renderHistory(){
   const lean=latest.lean_mass_kg!==null&&latest.lean_mass_kg!==undefined?Number(latest.lean_mass_kg):null;
   const age=Number(latest.age_years)||null;
   let bmiText='IMC orientativo';
-  if(age&&age<18)bmiText='En menores de 18 años se interpreta con percentiles por edad y sexo, no con rangos adultos.';
+  if(!age)bmiText='Edad no registrada: no se asigna una categoría por edad. Los rangos habituales de IMC mostrados son solo para adultos.';
+  else if(age<18)bmiText='En menores de 18 años se interpreta con percentiles por edad y sexo, no con rangos adultos.';
   else if(bmi<18.5)bmiText='Rango adulto bajo según IMC (<18,5). Conviene contextualizarlo con evaluación individual.';
   else if(bmi<25)bmiText='Rango adulto habitual de IMC (18,5–24,9). No confirma por sí solo un estado de salud.';
   else if(bmi<30)bmiText='Rango adulto de sobrepeso según IMC (25–29,9). Si hay mucha masa muscular, puede sobreestimar adiposidad.';
