@@ -200,6 +200,33 @@ function render(){
  addAward('Evolución explosiva','🚀',progressLeaders.length?progressLeaders[0].exercise+' · +'+bestProgress.toFixed(1)+'% entre primer y último registro':'Necesita al menos 2 registros del mismo ejercicio',progressLeaders.map(p=>p.name).join(' · '),'PROGRESO');
  const crownLeaders=leader(counts,m=>m.crowns).filter(m=>m.crowns>0);
  addAward('Cazador de récords','🎯',crownLeaders.length?crownLeaders[0].crowns+' mejores marcas en ejercicios':'',crownLeaders.map(m=>m.display_name).join(' · '),'RÉCORDS');
+
+ // Premios por grupo muscular: cuenta ejercicios distintos en los que cada participante lidera.
+ const muscleAwardGroups={
+  'Pecho':['Press banca','Press inclinado con barra','Press declinado con barra','Press plano con mancuernas','Press inclinado con mancuernas','Press declinado con mancuernas','Aperturas con mancuernas','Aperturas en máquina (Pec Deck)','Cruce de poleas (crossover)','Fondos en paralelas','Fondos lastrados','Press de pecho en máquina'],
+  'Espalda':['Jalón al pecho','Jalón al pecho agarre estrecho','Dominadas','Dominadas lastradas','Remo con barra','Remo con mancuerna','Remo sentado en polea','Remo en máquina con pecho apoyado','Pullover en polea','Peso muerto','Peso muerto rumano','Hiperextensiones'],
+  'Piernas':['Sentadilla','Hack squat','Prensa','Extensión de piernas','Curl femoral sentado','Curl femoral tumbado','Peso muerto rumano','Hip thrust','Abductores en máquina','Aductores en máquina','Elevación de gemelos de pie','Elevación de gemelos sentado','Zancadas con mancuernas','Sentadilla búlgara'],
+  'Hombros':['Press militar','Press de hombros en máquina','Elevaciones laterales con mancuernas','Elevaciones laterales en polea','Elevaciones frontales con mancuernas','Pájaros / deltoide posterior','Face pull','Encogimientos con mancuernas'],
+  'Brazos':['Curl bíceps','Curl de bíceps con barra','Curl alterno con mancuernas','Curl martillo','Curl predicador','Curl de bíceps en polea','Extensión de tríceps en polea','Extensión de tríceps con cuerda','Extensión de tríceps con barra en polea','Press francés','Extensión de tríceps sobre cabeza con mancuerna','Patada de tríceps con mancuerna','Fondos para tríceps']
+ };
+ const muscleAwardIcons={Pecho:'🏋️',Espalda:'🦍',Piernas:'🦵',Hombros:'🎯',Brazos:'💪'};
+ Object.entries(muscleAwardGroups).forEach(([group,names])=>{
+  const allowed=new Set(names.map(n=>n.toLowerCase()));
+  const wins=new Map(members.map(m=>[m.id,new Set()]));
+  bestByGroup.forEach((list,key)=>{
+   const eligible=list.filter(w=>w.category==='Musculación'&&allowed.has(String(w.exercise).toLowerCase()));
+   if(!eligible.length)return;
+   const top=eligible[0];
+   eligible.filter(w=>Number(w.result)===Number(top.result)&&Number(w.reps||0)===Number(top.reps||0))
+    .forEach(w=>wins.get(w.user_id)?.add(String(w.exercise).toLowerCase()));
+  });
+  const rows=members.map(m=>({...m,muscleWins:wins.get(m.id)?.size||0}));
+  const champs=leader(rows,m=>m.muscleWins).filter(m=>m.muscleWins>0);
+  addAward('Dominio de '+group,muscleAwardIcons[group],champs.length?champs[0].muscleWins+' ejercicios distintos liderados en '+group.toLowerCase():'Gana marcas en ejercicios de '+group.toLowerCase(),champs.map(m=>m.display_name).join(' · '),'ESPECIALISTA');
+ });
+ const hack=bestByGroup.get('hack squat|kg')||[];
+ addAward('Rey del Hack Squat','🦾',hack[0]?fmt(hack[0])+(hack[0].reps?' × '+hack[0].reps+' reps':''):'Sin marcas todavía',hack[0]?.display_name,'PIERNAS');
+
  $('awardsList').innerHTML=awardCards.join('');
  $('recent').innerHTML=workouts.slice(0,5).map(w=>`<div class="row"><div><b>${escapeHtml(w.exercise)}</b><div class="muted">${escapeHtml(w.display_name||members.find(m=>m.id===w.user_id)?.display_name||'Participante')} · ${escapeHtml(w.category)} · ${new Date((w.workout_date||w.created_at.slice(0,10))+'T12:00:00').toLocaleDateString('es-CL')}</div></div><div style="text-align:right"><b style="color:var(--gold)">${fmt(w)}${w.reps?' × '+w.reps+' reps':''}</b>${w.sets?'<div class="muted">'+w.sets+' series</div>':''}</div></div>`).join('')||'<div class="empty">Sé el primero en registrar una marca.</div>';
  const keys=[...exerciseGroups.keys()];
