@@ -60,11 +60,9 @@
  </div>
  <input id="historyDate" type="hidden">
  <div class="dash-panel" style="margin:12px 0"><div class="dash-title"><div><h2>🗓️ Calendario de actividad</h2><p>Toca un día para consultar sus sesiones.</p></div><span>📅</span></div><div id="historyCalendar"></div></div>
- <div class="grid2">
-  <div class="field"><label>Indicador de tendencia</label><select id="historyMetric"><option value="workouts">Entrenamientos</option><option value="volume">Volumen de fuerza</option><option value="weight">Peso corporal</option><option value="bmi">Índice de masa corporal (IMC)</option><option value="fat">Grasa corporal estimada (%)</option><option value="lean">Masa magra (kg)</option><option value="age">Edad</option></select></div>
- </div>
- <div class="dash-panel" style="margin:12px 0"><div class="dash-title"><div><h2 id="historyChartTitle">📈 Tendencia de entrenamiento</h2><p id="historyRange"></p></div><span>📊</span></div><div id="historyChart"></div><div id="historyChartNote" class="dash-foot"></div></div>
- <div id="historyInsights" class="dash-kpis" style="margin:12px 0"></div>
+ <div class="dash-title" style="margin:16px 0 8px"><div><h2>📊 Resumen del período</h2><p id="historyRange"></p></div><span>⚡</span></div>
+
+ <div style="display:none" aria-hidden="true"><span id="historyChartTitle"></span><div id="historyChart"></div><div id="historyChartNote"></div><select id="historyMetric"><option value="workouts">Entrenamientos</option></select></div>
  <h2 style="margin-top:18px">Sesiones y registros del período</h2><div id="historyList"></div>
  <div id="historyCoach" class="dash-panel" style="margin:18px 0 4px;border-color:#66542b;background:linear-gradient(145deg,#252d38,#171c23)"></div>
 </section>
