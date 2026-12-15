@@ -257,6 +257,20 @@ function noteMetric(notes,label){
  return m?Number(m[1].replace(',','.')):null;
 }
 function workoutDay(w){return w.workout_date||String(w.created_at||'').slice(0,10)}
+function historySessionGroup(w){
+ const exercise=String(w.exercise||'').trim().toLowerCase();
+ const category=w.category||'';
+ const legExercises=(muscleGroups.Piernas||[]).map(x=>x.toLowerCase());
+ if(legExercises.includes(exercise)||['sentadillas','sentadilla con salto','sprint en el sitio'].includes(exercise))return 'Pierna';
+ const torsoGroups=['Pecho','Espalda','Hombros','Brazos'];
+ if(torsoGroups.some(group=>(muscleGroups[group]||[]).some(x=>x.toLowerCase()===exercise)))return 'Torso';
+ if(category==='Musculación')return 'Torso';
+ if(category==='Calistenia'){
+  if(['sentadillas','zancadas','sentadilla búlgara'].includes(exercise))return 'Pierna';
+  return 'Torso';
+ }
+ return 'Acondicionamiento';
+}
 function muscleGroupFor(w){
  const e=String(w.exercise||'').toLowerCase(),cat=w.category;
  const map={'press banca':'Pecho','press inclinado con mancuernas':'Pecho','aperturas en máquina (pec deck)':'Pecho','sentadilla':'Piernas · cuádriceps y glúteos','prensa':'Piernas · cuádriceps y glúteos','hip thrust':'Glúteos','peso muerto':'Cadena posterior','press militar':'Hombros','remo con barra':'Espalda','curl bíceps':'Bíceps','extensión de tríceps en polea':'Tríceps','press francés':'Tríceps','extensión de tríceps sobre cabeza con mancuerna':'Tríceps','patada de tríceps con mancuerna':'Tríceps','dominadas lastradas':'Espalda · bíceps','fondos lastrados':'Pecho · tríceps','flexiones':'Pecho · tríceps','dominadas':'Espalda · bíceps','fondos':'Pecho · tríceps','abdominales':'Core','plancha':'Core','sentadillas':'Piernas','carrera':'Cardiorrespiratorio','bicicleta':'Cardiorrespiratorio','caminata':'Cardiorrespiratorio','remo':'Cardiorrespiratorio','skierg':'Cardiorrespiratorio','cuerda':'Cardiorrespiratorio'};
@@ -351,7 +365,7 @@ function renderHistory(){
  const sessions=[...sessionsMap.entries()].sort((a,b)=>b[0].split('|')[1].localeCompare(a[0].split('|')[1]));
  $('historyList').innerHTML=sessions.map(([key,items])=>{
   const [uid,date]=key.split('|'),name=members.find(m=>m.id===uid)?.display_name||'Participante';
-  const groups=new Map();items.forEach(w=>{const g=muscleGroupFor(w);if(!groups.has(g))groups.set(g,[]);groups.get(g).push(w)});
+  const groups=new Map();items.forEach(w=>{const g=historySessionGroup(w);if(!groups.has(g))groups.set(g,[]);groups.get(g).push(w)});
   const dateLabel=new Date(date+'T12:00:00').toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const categories=[...new Set(items.map(w=>w.category||'Actividad'))];
   const sections=[...groups.entries()].map(([group,rows])=>'<section style="margin-top:12px;padding:11px 12px;border:1px solid #303b48;border-radius:14px;background:#141a22"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px"><b style="font-size:12px;letter-spacing:.3px;color:#e8c675">'+escapeHtml(group)+'</b><span style="font-size:10px;color:#9ba7b5;background:#252e39;padding:4px 8px;border-radius:20px">'+rows.length+' '+(rows.length===1?'ejercicio':'ejercicios')+'</span></div>'+rows.map((w,index)=>'<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;'+(index?'border-top:1px solid #2a3440;':'')+'"><div style="min-width:0"><b style="font-size:13px;display:block;overflow-wrap:anywhere">'+escapeHtml(w.exercise)+'</b><div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px">'+(w.reps?'<span style="font-size:10px;color:#c4ced9;background:#222c37;padding:3px 7px;border-radius:20px">'+w.reps+' reps</span>':'')+(w.sets?'<span style="font-size:10px;color:#c4ced9;background:#222c37;padding:3px 7px;border-radius:20px">'+w.sets+' series</span>':'')+'<span style="font-size:10px;color:#aeb9c6;background:#222c37;padding:3px 7px;border-radius:20px">'+escapeHtml(w.category||'Actividad')+'</span></div>'+(w.notes?'<div style="font-size:10px;line-height:1.4;color:#8794a3;margin-top:5px;overflow-wrap:anywhere">'+escapeHtml(w.notes)+'</div>':'')+'</div><div style="text-align:right;min-width:65px"><b style="font-size:14px;color:var(--gold);font-variant-numeric:tabular-nums">'+escapeHtml(fmt(w))+'</b><div style="font-size:9px;color:#8794a3;margin-top:3px">RESULTADO</div></div></div>').join('')+'</section>').join('');
