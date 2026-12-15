@@ -703,6 +703,9 @@ $('saveWorkout').onclick=async()=>{
    if(!Number.isInteger(reps)||reps<1){msg('saveMsg','Indica cuántas repeticiones completaste.');return}
    if(!Number.isFinite(load)||load<=0){msg('saveMsg','Indica el peso del balón medicinal.');return}
    detail=reps+' repeticiones · balón '+load+' kg';
+  }else if(exercise==='Burpees con salto largo'){
+   if(!Number.isInteger(reps)||reps<1){msg('saveMsg','Indica cuántos burpees completaste.');return}
+   detail=reps+' burpees con salto largo';
   }else{
    if(!Number.isFinite(distance)||distance<=0){msg('saveMsg','Ingresa una distancia válida en metros.');return}
    detail=distance+' m';
