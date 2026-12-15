@@ -467,7 +467,8 @@ function renderBody(){
 }
 
 function updateRepsVisibility(){const c=$('category').value,e=$('exercise').value;const noReps=['Resistencia','Boxeo','HIIT','Running'].includes(c)||(c==='Calistenia'&&e==='Plancha');const needs=!noReps;$('repsField').classList.toggle('hidden',!needs);$('reps').required=needs;if(!needs)$('reps').value='';updateRunningFields();updateResistanceFields();updateBoxHiitFields()}
-function updateHyroxSplitCount(){const count=Math.max(1,Math.min(8,Number($('hyroxSplitCount')?.value)||8)),wrap=$('hyroxSplitsInputs');if(!wrap)return;const old=Array.from({length:8},(_,i)=>$('hyroxSplit'+(i+1))?.value||'');wrap.innerHTML=Array.from({length:count},(_,i)=>'<div class="field"><label>Serie '+(i+1)+' · 1 km</label><input id="hyroxSplit'+(i+1)+'" type="text" inputmode="numeric" placeholder="Ej. 04:35" maxlength="5" autocomplete="off" value="'+old[i]+'"></div>').join('')}\nfunction updateHyroxFields(){
+function updateHyroxSplitCount(){const count=Math.max(1,Math.min(8,Number($('hyroxSplitCount')?.value)||8)),wrap=$('hyroxSplitsInputs');if(!wrap)return;const old=Array.from({length:8},(_,i)=>$('hyroxSplit'+(i+1))?.value||'');wrap.innerHTML=Array.from({length:count},(_,i)=>'<div class="field"><label>Serie '+(i+1)+' · 1 km</label><input id="hyroxSplit'+(i+1)+'" type="text" inputmode="numeric" placeholder="Ej. 04:35" maxlength="5" autocomplete="off" value="'+old[i]+'"></div>').join('')}
+function updateHyroxFields(){
  const isHyrox=$('category').value==='HYROX',e=$('exercise').value;
  $('hyroxFields').classList.toggle('hidden',!isHyrox);
  $('resultGrid').classList.toggle('hidden',isHyrox||$('category').value==='Running'||$('category').value==='Resistencia');
