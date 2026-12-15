@@ -63,6 +63,7 @@
   <div class="field"><label>Indicador de tendencia</label><select id="historyMetric"><option value="workouts">Entrenamientos</option><option value="volume">Volumen de fuerza</option><option value="weight">Peso corporal</option><option value="fat">Grasa corporal estimada</option></select></div>
  </div>
  <div id="historyInsights" class="dash-kpis" style="margin:12px 0"></div>
+ <div id="historyCoach" class="dash-panel" style="margin:12px 0;border-color:#66542b;background:linear-gradient(145deg,#252d38,#171c23)"></div>
  <div class="dash-panel" style="margin:12px 0"><div class="dash-title"><div><h2 id="historyChartTitle">Tendencia de entrenamiento</h2><p id="historyRange"></p></div><span>📈</span></div><div id="historyChart"></div><div id="historyChartNote" class="dash-foot"></div></div>
  <div class="dash-panel" style="margin:12px 0"><div class="dash-title"><div><h2>Calendario de actividad</h2><p>Toca un día para ver sus sesiones.</p></div><span>🗓️</span></div><div id="historyCalendar"></div></div>
  <h2 style="margin-top:18px">Sesiones y registros del período</h2><div id="historyList"></div>
@@ -287,6 +288,33 @@ function renderHistory(){
  $('historyRange').textContent=start.toLocaleDateString('es-CL',{day:'numeric',month:'short'})+' – '+end.toLocaleDateString('es-CL',{day:'numeric',month:'short',year:'numeric'})+' · '+(filter?(members.find(m=>m.id===filter)?.display_name||'Participante'):'Equipo completo');
  const kpi=(emoji,value,label)=>'<article><span>'+emoji+'</span><b>'+value+'</b><small>'+label+'</small></article>';
  $('historyInsights').innerHTML=kpi('🏋️',selected.length,'registros')+kpi('📆',dayCount,'días activos')+kpi('⚡',Math.round(volume).toLocaleString('es-CL'),'kg de volumen*')+kpi('⚖️',latestMetric&&Number(latestMetric.weight_kg)>0?Number(latestMetric.weight_kg).toFixed(1)+' kg':'—','último peso'+(latestMetric&&latestMetric.body_fat_pct!==null&&latestMetric.body_fat_pct!==undefined?' · '+Number(latestMetric.body_fat_pct).toFixed(1)+'% grasa':' corporal'));
+ const previousStart=new Date(start),previousEnd=new Date(end),periodDays=Math.round((end-start)/86400000)+1;
+ previousStart.setDate(previousStart.getDate()-periodDays);previousEnd.setDate(previousEnd.getDate()-periodDays);
+ const prevFrom=iso(previousStart),prevTo=iso(previousEnd);
+ const previous=workouts.filter(w=>(!filter||w.user_id===filter)&&workoutDay(w)>=prevFrom&&workoutDay(w)<=prevTo);
+ const delta=previous.length?Math.round((selected.length-previous.length)/previous.length*100):null;
+ const categoryCounts=new Map();selected.forEach(w=>categoryCounts.set(w.category||'Otras',(categoryCounts.get(w.category||'Otras')||0)+1));
+ const sortedCategories=[...categoryCounts.entries()].sort((a,b)=>b[1]-a[1]);
+ const muscleRows=selected.filter(w=>w.category==='Musculación');
+ const groupCounts=new Map();muscleRows.forEach(w=>{const group=Object.entries(muscleGroups).find(([name,list])=>list.some(x=>x.toLowerCase()===String(w.exercise||'').toLowerCase()))?.[0]||'Otros';groupCounts.set(group,(groupCounts.get(group)||0)+1)});
+ const sortedGroups=[...groupCounts.entries()].sort((a,b)=>b[1]-a[1]);
+ const exerciseCounts=new Map();selected.forEach(w=>exerciseCounts.set(w.exercise||'Ejercicio',(exerciseCounts.get(w.exercise||'Ejercicio')||0)+1));
+ const topExercises=[...exerciseCounts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3);
+ const personName=filter?(members.find(m=>m.id===filter)?.display_name||'Participante'):'El equipo';
+ const pct=(n,total)=>total?Math.round(n/total*100):0;
+ const bars=(rows,total)=>rows.length?rows.map(([name,count])=>'<div style="display:grid;grid-template-columns:minmax(75px,1fr) 2fr 34px;gap:8px;align-items:center;margin:9px 0"><span style="font-size:11px;color:#dce2e9;overflow-wrap:anywhere">'+escapeHtml(name)+'</span><div style="height:8px;background:#11161d;border-radius:9px;overflow:hidden"><div style="height:100%;width:'+pct(count,total)+'%;background:linear-gradient(90deg,#987126,var(--gold));border-radius:9px"></div></div><b style="font-size:11px;text-align:right;color:var(--gold)">'+count+'</b></div>').join(''):'<div class="muted">Aún no hay registros para analizar.</div>';
+ let story=selected.length?personName+' registró '+selected.length+' actividades en '+dayCount+' días activos. ':'No hay actividades registradas para '+personName.toLowerCase()+' en este período. ';
+ if(selected.length&&sortedCategories.length)story+='La disciplina más trabajada fue '+sortedCategories[0][0]+' ('+sortedCategories[0][1]+' registros, '+pct(sortedCategories[0][1],selected.length)+'% del total). ';
+ if(muscleRows.length&&sortedGroups.length)story+='Dentro de musculación, el mayor enfoque fue '+sortedGroups[0][0]+' ('+sortedGroups[0][1]+' registros de '+muscleRows.length+'). ';
+ if(delta!==null)story+='Frente al período anterior, la actividad '+(delta>0?'aumentó un '+delta+'%.':delta<0?'disminuyó un '+Math.abs(delta)+'%.':'se mantuvo al mismo nivel.')+' ';
+ else if(selected.length)story+='Todavía no hay un período anterior con registros para comparar. ';
+ if(topExercises.length)story+='El ejercicio más repetido fue '+topExercises[0][0]+' ('+topExercises[0][1]+' registros).';
+ const advice=[];
+ if(muscleRows.length&&sortedGroups.length&&sortedGroups[0][1]/muscleRows.length>=0.45)advice.push('Tu trabajo de musculación se concentró bastante en '+sortedGroups[0][0]+'. Revisa si quieres mantener esa prioridad o repartir mejor el estímulo entre grupos musculares.');
+ if(muscleRows.length&&['Pecho','Espalda','Piernas'].some(g=>!groupCounts.has(g)))advice.push('Hay grupos principales sin registros identificados en musculación ('+['Pecho','Espalda','Piernas'].filter(g=>!groupCounts.has(g)).join(', ')+'). Considera incluirlos si forman parte de tu planificación.');
+ if(selected.length>=3&&dayCount===1)advice.push('La mayoría de los registros se concentró en un solo día; distribuir las sesiones puede ayudar a organizar mejor la carga y la recuperación.');
+ if(!advice.length&&selected.length)advice.push('Mantén el registro constante: con más semanas de datos podremos detectar cambios de enfoque y tendencias con mayor claridad.');
+ $('historyCoach').innerHTML='<div class="dash-title"><div><h2>🧠 Informe del entrenador</h2><p>Lectura automática de tus registros en el período</p></div><span>🎯</span></div><p style="font-size:13px;line-height:1.65;color:#e0e5eb;margin:8px 0 14px">'+escapeHtml(story)+'</p><div class="grid2"><div style="min-width:0"><b style="font-size:12px">Disciplinas más realizadas</b>'+bars(sortedCategories,selected.length)+'</div><div style="min-width:0"><b style="font-size:12px">Enfoque muscular · musculación</b>'+bars(sortedGroups,muscleRows.length)+'</div></div><div style="margin-top:13px;padding-top:12px;border-top:1px solid var(--line)"><b style="font-size:12px">Ejercicios más repetidos</b><div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:8px">'+(topExercises.map(([name,count])=>'<span class="badge">'+escapeHtml(name)+' · '+count+'</span>').join('')||'<span class="muted">Sin datos todavía</span>')+'</div></div><div style="margin-top:13px;padding:11px;border-radius:12px;background:#11161d"><b style="font-size:12px;color:var(--gold)">💡 Lectura y sugerencia</b><p style="font-size:12px;line-height:1.55;color:#cbd3dc;margin:6px 0 0">'+escapeHtml(advice.join(' '))+'</p></div><div class="dash-foot">Los conteos representan registros de ejercicios, no necesariamente sesiones únicas. El grupo muscular se estima según el ejercicio registrado; no evalúa técnica ni calidad de ejecución.</div>';
  const metric=$('historyMetric').value||'workouts';
  const days=[];for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1))days.push(iso(d));
  let points=days.map(day=>{
