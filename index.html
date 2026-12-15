@@ -554,10 +554,26 @@ function updateExerciseOptions(){
 function updateMuscleGroup(){const group=$('muscleGroup').value,list=muscleGroups[group]||[];$('exercise').innerHTML=list.map(e=>'<option value="'+escapeHtml(e)+'">'+escapeHtml(e)+'</option>').join('');updateRepsVisibility();updateResultGuidance();updateDipFields();updateStrengthFields()}
 
 async function start(){
- if(!configured){msg('authMsg','Antes de usarla, configura SUPABASE_URL, SUPABASE_ANON_KEY y TEAM_CODE en este archivo. Sigue el README.');return}
- sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
- const {data:{session}}=await sb.auth.getSession();if(session)await onSession(session);
- sb.auth.onAuthStateChange((_e,s)=>{if(s)setTimeout(()=>onSession(s),0);else{user=null;showAuth()}});
+ msg('authMsg','Conectando con GYM BATTLE...');
+ if(!configured){msg('authMsg','La aplicación no tiene configurada la conexión. Contacta al administrador.');return}
+ try {
+  sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+  const timeoutId=setTimeout(()=>{},12000);
+  let sessionResult;
+  try {
+   sessionResult=await Promise.race([
+    sb.auth.getSession(),
+    new Promise((_,reject)=>setTimeout(()=>reject(new Error('La conexión está tardando demasiado. Revisa internet y vuelve a intentar.')),12000))
+   ]);
+  } finally { clearTimeout(timeoutId); }
+  const session=sessionResult?.data?.session;
+  if(session) await onSession(session);
+  else msg('authMsg','Conexión lista. Ingresa con tu correo y contraseña.');
+  sb.auth.onAuthStateChange((_e,s)=>{if(s)setTimeout(()=>onSession(s),0);else{user=null;showAuth()}});
+ } catch(e) {
+  msg('authMsg','No se pudo conectar: '+(e?.message||'error desconocido')+'. Puedes volver a intentar en unos segundos.');
+  throw e;
+ }
 }
 async function onSession(session){
  user=session.user;const {data,error}=await sb.from('profiles').select('*').eq('id',user.id).single();
@@ -722,5 +738,9 @@ $("saveBody").onclick=async()=>{
 document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>document.querySelector('[data-tab="'+b.dataset.goto+'"]')?.click());
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['home','add','timer','ranking','history','body'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));if(b.dataset.tab==='history')renderHistory($('filter').value);if(b.dataset.tab==='body')renderBody()});
 start().catch(e=>msg('authMsg','No se pudo iniciar GYM BATTLE: '+(e?.message||'error desconocido')));
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if('serviceWorker' in navigator){
+ let refreshing=false;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!refreshing){refreshing=true;window.location.reload()}});
+ navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});
+}
 </script></body></html>
