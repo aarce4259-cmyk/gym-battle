@@ -261,13 +261,13 @@ function historySessionGroup(w){
  const exercise=String(w.exercise||'').trim().toLowerCase();
  const category=w.category||'';
  const legExercises=(muscleGroups.Piernas||[]).map(x=>x.toLowerCase());
- if(legExercises.includes(exercise)||['sentadillas','sentadilla con salto','sprint en el sitio'].includes(exercise))return 'Pierna';
- const torsoGroups=['Pecho','Espalda','Hombros','Brazos'];
- if(torsoGroups.some(group=>(muscleGroups[group]||[]).some(x=>x.toLowerCase()===exercise)))return 'Torso';
- if(category==='Musculación')return 'Torso';
+ if(legExercises.includes(exercise)||['sentadillas','sentadilla con salto','zancadas','sentadilla búlgara'].includes(exercise))return 'Tren inferior';
+ const upperGroups=['Pecho','Espalda','Hombros','Brazos'];
+ if(upperGroups.some(group=>(muscleGroups[group]||[]).some(x=>x.toLowerCase()===exercise)))return 'Tren superior';
+ if(category==='Musculación')return 'Tren superior';
  if(category==='Calistenia'){
-  if(['sentadillas','zancadas','sentadilla búlgara'].includes(exercise))return 'Pierna';
-  return 'Torso';
+  if(['sentadillas','zancadas','sentadilla búlgara'].includes(exercise))return 'Tren inferior';
+  return 'Tren superior';
  }
  return 'Acondicionamiento';
 }
@@ -329,7 +329,34 @@ function renderHistory(){
  if(muscleRows.length&&['Pecho','Espalda','Piernas'].some(g=>!groupCounts.has(g)))advice.push('Hay grupos principales sin registros identificados en musculación ('+['Pecho','Espalda','Piernas'].filter(g=>!groupCounts.has(g)).join(', ')+'). Considera incluirlos si forman parte de tu planificación.');
  if(selected.length>=3&&dayCount===1)advice.push('La mayoría de los registros se concentró en un solo día; distribuir las sesiones puede ayudar a organizar mejor la carga y la recuperación.');
  if(!advice.length&&selected.length)advice.push('Mantén el registro constante: con más semanas de datos podremos detectar cambios de enfoque y tendencias con mayor claridad.');
- $('historyCoach').innerHTML='<div class="dash-title"><div><h2>🧠 Informe del entrenador</h2><p>Lectura automática de tus registros en el período</p></div><span>🎯</span></div><p style="font-size:13px;line-height:1.65;color:#e0e5eb;margin:8px 0 14px">'+escapeHtml(story)+'</p><div class="grid2"><div style="min-width:0"><b style="font-size:12px">Disciplinas más realizadas</b>'+bars(sortedCategories,selected.length)+'</div><div style="min-width:0"><b style="font-size:12px">Enfoque muscular · musculación</b>'+bars(sortedGroups,muscleRows.length)+'</div></div><div style="margin-top:13px;padding-top:12px;border-top:1px solid var(--line)"><b style="font-size:12px">Ejercicios más repetidos</b><div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:8px">'+(topExercises.map(([name,count])=>'<span class="badge">'+escapeHtml(name)+' · '+count+'</span>').join('')||'<span class="muted">Sin datos todavía</span>')+'</div></div><div style="margin-top:13px;padding:11px;border-radius:12px;background:#11161d"><b style="font-size:12px;color:var(--gold)">💡 Lectura y sugerencia</b><p style="font-size:12px;line-height:1.55;color:#cbd3dc;margin:6px 0 0">'+escapeHtml(advice.join(' '))+'</p></div><div class="dash-foot">Los conteos representan registros de ejercicios, no necesariamente sesiones únicas. El grupo muscular se estima según el ejercicio registrado; no evalúa técnica ni calidad de ejecución.</div>';
+ const bodyPeople=(filter?[filter]:members.map(m=>m.id)).map(uid=>{
+  const rows=bodyMetrics.filter(m=>m.user_id===uid&&Number(m.weight_kg)>0&&Number(m.height_cm)>0).slice().sort((a,b)=>String(b.measured_on).localeCompare(String(a.measured_on)));
+  if(!rows.length)return null;
+  const latest=rows[0],previous=rows[1]||null,person=members.find(m=>m.id===uid);
+  const height=Number(latest.height_cm)/100,weight=Number(latest.weight_kg),bmi=weight/(height*height);
+  const fat=latest.body_fat_pct!==null&&latest.body_fat_pct!==undefined?Number(latest.body_fat_pct):null;
+  const lean=latest.lean_mass_kg!==null&&latest.lean_mass_kg!==undefined?Number(latest.lean_mass_kg):null;
+  const age=Number(latest.age_years)||null;
+  let bmiText='IMC orientativo';
+  if(age&&age<18)bmiText='En menores de 18 años se interpreta con percentiles por edad y sexo, no con rangos adultos.';
+  else if(bmi<18.5)bmiText='Rango adulto bajo según IMC (<18,5). Conviene contextualizarlo con evaluación individual.';
+  else if(bmi<25)bmiText='Rango adulto habitual de IMC (18,5–24,9). No confirma por sí solo un estado de salud.';
+  else if(bmi<30)bmiText='Rango adulto de sobrepeso según IMC (25–29,9). Si hay mucha masa muscular, puede sobreestimar adiposidad.';
+  else bmiText='Rango adulto de obesidad según IMC (30 o más). Es un indicador de cribado, no un diagnóstico.';
+  let changes='';
+  if(previous){
+   const dw=weight-Number(previous.weight_kg);
+   changes+='Peso '+(dw>0?'+':'')+dw.toFixed(1)+' kg desde la medición anterior.';
+   if(fat!==null&&previous.body_fat_pct!==null&&previous.body_fat_pct!==undefined){
+    const df=fat-Number(previous.body_fat_pct);
+    changes+=' Grasa estimada '+(df>0?'+':'')+df.toFixed(1)+' puntos porcentuales.';
+   }
+  }
+  return {uid,name:person?.display_name||'Participante',latest,weight,height,bmi,fat,lean,age,bmiText,changes};
+ }).filter(Boolean);
+ const bodyCards=bodyPeople.length?bodyPeople.map(p=>'<div style="padding:12px;border:1px solid #303b48;border-radius:12px;background:#141a22;margin-top:9px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+escapeHtml(p.name)+'</b><span class="muted" style="font-size:10px">'+new Date(String(p.latest.measured_on)+'T12:00:00').toLocaleDateString('es-CL')+'</span></div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px"><div><small class="muted">Peso</small><b style="display:block">'+p.weight.toFixed(1)+' kg</b></div><div><small class="muted">IMC</small><b style="display:block">'+p.bmi.toFixed(1)+'</b></div><div><small class="muted">Grasa corporal estimada</small><b style="display:block">'+(p.fat===null?'Pendiente':p.fat.toFixed(1)+'%')+'</b></div><div><small class="muted">Masa magra estimada</small><b style="display:block">'+(p.lean===null?'Pendiente':p.lean.toFixed(1)+' kg')+'</b></div></div><p style="font-size:11px;line-height:1.5;color:#cbd3dc;margin:9px 0 0">'+escapeHtml(p.bmiText)+(p.age?' · Edad registrada: '+p.age+' años.':'')+(p.changes?' '+p.changes:'')+'</p></div>').join(''):'<div class="empty">Aún no hay mediciones de peso y estatura suficientes para analizar la composición corporal.</div>';
+ const bodyMeaning='<div style="margin-top:10px;padding:11px;border-radius:12px;background:#11161d"><b style="font-size:12px;color:var(--gold)">¿Qué significa cada indicador?</b><p style="font-size:11px;line-height:1.55;color:#cbd3dc;margin:7px 0 0"><b>Peso:</b> masa corporal total; por sí solo no diferencia músculo, grasa ni agua. <b>IMC:</b> relaciona peso y estatura (kg/m²); sirve como referencia general en adultos, pero no distingue músculo de grasa. <b>Grasa corporal:</b> porcentaje estimado del peso que corresponde a tejido graso. <b>Masa magra:</b> peso estimado de todo lo que no es grasa (músculos, huesos, órganos y agua); no equivale exclusivamente a músculo.</p><p style="font-size:10px;line-height:1.45;color:#9ba7b5;margin:7px 0 0">Para valorar cambios, compara mediciones de la misma persona tomadas en condiciones similares. La fórmula de grasa corporal es una estimación, no una medición clínica. En personas menores de 18 años no deben aplicarse los rangos adultos de IMC.</p></div>';
+ $('historyCoach').innerHTML='<div class="dash-title"><div><h2>🧠 Informe del entrenador</h2><p>Lectura automática de tus registros en el período</p></div><span>🎯</span></div><p style="font-size:13px;line-height:1.65;color:#e0e5eb;margin:8px 0 14px">'+escapeHtml(story)+'</p><div class="grid2"><div style="min-width:0"><b style="font-size:12px">Disciplinas más realizadas</b>'+bars(sortedCategories,selected.length)+'</div><div style="min-width:0"><b style="font-size:12px">Enfoque muscular · musculación</b>'+bars(sortedGroups,muscleRows.length)+'</div></div><div style="margin-top:13px;padding-top:12px;border-top:1px solid var(--line)"><b style="font-size:12px">Ejercicios más repetidos</b><div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:8px">'+(topExercises.map(([name,count])=>'<span class="badge">'+escapeHtml(name)+' · '+count+'</span>').join('')||'<span class="muted">Sin datos todavía</span>')+'</div></div><div style="margin-top:13px;padding-top:12px;border-top:1px solid var(--line)"><b style="font-size:12px">⚖️ Análisis de composición corporal</b>'+bodyCards+bodyMeaning+'</div><div style="margin-top:13px;padding:11px;border-radius:12px;background:#11161d"><b style="font-size:12px;color:var(--gold)">💡 Lectura y sugerencia</b><p style="font-size:12px;line-height:1.55;color:#cbd3dc;margin:6px 0 0">'+escapeHtml(advice.join(' '))+'</p></div><div class="dash-foot">Los conteos representan registros de ejercicios, no necesariamente sesiones únicas. El grupo muscular se estima según el ejercicio registrado; no evalúa técnica ni calidad de ejecución.</div>';
  const metric=$('historyMetric').value||'workouts';
  const days=[];for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1))days.push(iso(d));
  let points=days.map(day=>{
