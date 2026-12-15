@@ -286,7 +286,7 @@ function renderHistory(){
  const fatAvg=fatRows.length?fatRows.reduce((a,m)=>a+Number(m.body_fat_pct),0)/fatRows.length:null;
  $('historyRange').textContent=start.toLocaleDateString('es-CL',{day:'numeric',month:'short'})+' – '+end.toLocaleDateString('es-CL',{day:'numeric',month:'short',year:'numeric'})+' · '+(filter?(members.find(m=>m.id===filter)?.display_name||'Participante'):'Equipo completo');
  const kpi=(emoji,value,label)=>'<article><span>'+emoji+'</span><b>'+value+'</b><small>'+label+'</small></article>';
- $('historyInsights').innerHTML=kpi('🏋️',selected.length,'registros')+kpi('📆',dayCount,'días activos')+kpi('⚡',Math.round(volume).toLocaleString('es-CL'),'kg de volumen*')+kpi('⚖️',latestMetric&&Number(latestMetric.weight_kg)>0?Number(latestMetric.weight_kg).toFixed(1)+' kg':'—','último peso corporal');
+ $('historyInsights').innerHTML=kpi('🏋️',selected.length,'registros')+kpi('📆',dayCount,'días activos')+kpi('⚡',Math.round(volume).toLocaleString('es-CL'),'kg de volumen*')+kpi('⚖️',latestMetric&&Number(latestMetric.weight_kg)>0?Number(latestMetric.weight_kg).toFixed(1)+' kg':'—','último peso'+(latestMetric&&latestMetric.body_fat_pct!==null&&latestMetric.body_fat_pct!==undefined?' · '+Number(latestMetric.body_fat_pct).toFixed(1)+'% grasa':' corporal'));
  const metric=$('historyMetric').value||'workouts';
  const days=[];for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1))days.push(iso(d));
  let points=days.map(day=>{
