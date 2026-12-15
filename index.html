@@ -558,12 +558,12 @@ async function start(){
  if(!configured){msg('authMsg','La aplicación no tiene configurada la conexión. Contacta al administrador.');return}
  try {
   sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-  const timeoutId=setTimeout(()=>{},12000);
+  let timeoutId;
   let sessionResult;
   try {
    sessionResult=await Promise.race([
     sb.auth.getSession(),
-    new Promise((_,reject)=>setTimeout(()=>reject(new Error('La conexión está tardando demasiado. Revisa internet y vuelve a intentar.')),12000))
+    new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('La conexión está tardando demasiado. Revisa internet y vuelve a intentar.')),12000)})
    ]);
   } finally { clearTimeout(timeoutId); }
   const session=sessionResult?.data?.session;
