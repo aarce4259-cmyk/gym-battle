@@ -86,7 +86,18 @@
 </section><div class="foot">GYM BATTLE · REGISTRO DEPORTIVO ENTRE AMIGOS</div>
 </main>
 <script type="module">
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+let createClient;
+try {
+  ({ createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'));
+} catch (primaryError) {
+  try {
+    ({ createClient } = await import('https://esm.sh/@supabase/supabase-js@2'));
+  } catch (fallbackError) {
+    const status = document.getElementById('authMsg');
+    if (status) status.textContent = 'No se pudo cargar el módulo de conexión. Revisa tu conexión e inténtalo nuevamente. Detalle: ' + (fallbackError?.message || primaryError?.message || 'error desconocido');
+    throw fallbackError;
+  }
+}
 
 const SUPABASE_URL = "https://mrqmlkoykeaqdnjzxzgf.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_q-syAPDzrNmHm-iGmtnNjA_4POQ4akL";
@@ -710,6 +721,6 @@ $("saveBody").onclick=async()=>{
 
 document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>document.querySelector('[data-tab="'+b.dataset.goto+'"]')?.click());
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['home','add','timer','ranking','history','body'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));if(b.dataset.tab==='history')renderHistory($('filter').value);if(b.dataset.tab==='body')renderBody()});
-start();
+start().catch(e=>msg('authMsg','No se pudo iniciar GYM BATTLE: '+(e?.message||'error desconocido')));
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></body></html>
