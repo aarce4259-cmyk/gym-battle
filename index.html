@@ -131,7 +131,8 @@ const configured = Boolean(
   !TEAM_CODE.includes('REEMPLAZA')
 );
 
-let sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);\nclearTimeout(window.__gymBattleStartupWatchdog);
+let sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+clearTimeout(window.__gymBattleStartupWatchdog);
 let user = null, profile = null, members = [], workouts = [], bodyMetrics = [];
 let historyRealtimeChannel = null, historyRefreshTimer = null;
 const exercises={
