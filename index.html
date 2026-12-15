@@ -85,9 +85,9 @@ let sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let user = null, profile = null, members = [], workouts = [], bodyMetrics = [];
 const exercises={
 'Musculación':['Press banca','Press inclinado con mancuernas','Aperturas en máquina (Pec Deck)','Sentadilla','Peso muerto','Press militar','Dominadas lastradas','Remo con barra','Curl bíceps','Extensión de tríceps en polea','Press francés','Extensión de tríceps sobre cabeza con mancuerna','Patada de tríceps con mancuerna','Fondos lastrados','Prensa','Hip thrust'],
-'HYROX':['SkiErg','Sled push','Sled pull','Burpee broad jumps','Remo','Farmer carry','Sandbag lunges','Wall balls','Carrera 1 km'],
+'HYROX':['Esquí ergómetro (SkiErg)','Empuje de trineo','Arrastre de trineo','Burpees con salto largo','Remo','Caminata del granjero','Zancadas con saco','Lanzamientos de balón a la pared','Carrera 1 km'],
 'Calistenia':['Flexiones','Dominadas','Fondos','Sentadillas','Abdominales','Plancha','Dominadas lastradas','Fondos lastrados'],
-'Resistencia':['Plancha','Carrera','Bicicleta','Caminata','Remo','SkiErg','Cuerda'],
+'Resistencia':['Plancha','Carrera','Bicicleta','Caminata','Remo','Esquí ergómetro (SkiErg)','Cuerda'],
 'Boxeo':['Saltar la cuerda','Boxeo de sombra','Golpes al saco','Combinaciones de golpes','Desplazamientos y esquivas','Trabajo con manoplas','Round de velocidad'],
 'Running':['Trote','Carrera continua','Sprint','Intervalos de velocidad','Carrera en pendiente','Carrera por distancia','Caminata de recuperación'],
 'HIIT':['Burpees','Mountain climbers','Jumping jacks','Sentadillas con salto','Skipping','Skater jumps','Plancha dinámica','Sprint en el sitio']
@@ -261,14 +261,14 @@ function updateHyroxFields(){
  if(!isHyrox)return;
  $('result').required=false;$('sets').required=false;
  const cfg={
-  'SkiErg':{type:'distance',label:'Distancia (m)',hint:'Registra los metros completados y el tiempo. Ej.: 1.000 m en 4:20.'},
+  'Esquí ergómetro (SkiErg)':{type:'distance',label:'Distancia (m)',hint:'Registra los metros completados y el tiempo. Ej.: 1.000 m en 4:20.'},
   'Remo':{type:'distance',label:'Distancia (m)',hint:'Registra los metros completados y el tiempo. Ej.: 1.000 m o 2.000 m.'},
-  'Sled push':{type:'sled',label:'Distancia (m)',load:'Peso total del trineo (kg)',loadHint:'Incluye el peso del trineo si lo conoces. Mantén el mismo criterio en todos los registros.'},
-  'Sled pull':{type:'sled',label:'Distancia (m)',load:'Peso total del trineo (kg)',loadHint:'Incluye el peso del trineo si lo conoces. Mantén el mismo criterio en todos los registros.'},
-  'Burpee broad jumps':{type:'burpees',repsLabel:'Cantidad de burpees',hint:'Registra cuántos burpees completaste y el tiempo. Ej.: 30 burpees en 1:00.'},
-  'Farmer carry':{type:'farmer',label:'Distancia (m)',load:'Peso por mano (kg)',loadHint:'Registra el peso de UNA mancuerna o kettlebell. Ej.: 24 kg por mano (2 × 24 kg).'},
-  'Sandbag lunges':{type:'sandbag',label:'Distancia (m)',load:'Peso del saco (kg)',loadHint:'Registra el peso total del sandbag.'},
-  'Wall balls':{type:'wallballs',repsLabel:'Cantidad de repeticiones',load:'Peso del balón (kg)',loadHint:'Registra el peso de un balón medicinal y el tiempo para completar las repeticiones.'},
+  'Empuje de trineo':{type:'sled',label:'Distancia (m)',load:'Peso total del trineo (kg)',loadHint:'Incluye el peso del trineo si lo conoces. Mantén el mismo criterio en todos los registros.'},
+  'Arrastre de trineo':{type:'sled',label:'Distancia (m)',load:'Peso total del trineo (kg)',loadHint:'Incluye el peso del trineo si lo conoces. Mantén el mismo criterio en todos los registros.'},
+  'Burpees con salto largo':{type:'burpees',repsLabel:'Cantidad de burpees',hint:'Registra cuántos burpees completaste y el tiempo. Ej.: 30 burpees en 1:00.'},
+  'Caminata del granjero':{type:'farmer',label:'Distancia (m)',load:'Peso por mano (kg)',loadHint:'Registra el peso de UNA mancuerna o kettlebell. Ej.: 24 kg por mano (2 × 24 kg).'},
+  'Zancadas con saco':{type:'sandbag',label:'Distancia (m)',load:'Peso del saco (kg)',loadHint:'Registra el peso total del sandbag.'},
+  'Lanzamientos de balón a la pared':{type:'wallballs',repsLabel:'Cantidad de repeticiones',load:'Peso del balón (kg)',loadHint:'Registra el peso de un balón medicinal y el tiempo para completar las repeticiones.'},
   'Carrera 1 km':{type:'distance',label:'Distancia (m)',hint:'Registra la distancia de carrera y el tiempo total.'}
  }[e]||{type:'distance',label:'Distancia (m)',hint:'Registra distancia y tiempo total.'};
  $('hyroxDistanceRow').classList.toggle('hidden',['wallballs','burpees'].includes(cfg.type));
@@ -331,27 +331,27 @@ $('saveWorkout').onclick=async()=>{
   if(!Number.isInteger(minutes)||minutes<0||!Number.isInteger(seconds)||seconds<0||seconds>59||(minutes===0&&seconds===0)){msg('saveMsg','Ingresa un tiempo válido en minutos y segundos.');return}
   const totalSeconds=minutes*60+seconds;
   let detail='';
-  if(exercise==='Wall balls'){
+  if(exercise==='Lanzamientos de balón a la pared'){
    if(!Number.isInteger(reps)||reps<1){msg('saveMsg','Indica cuántas repeticiones completaste.');return}
    if(!Number.isFinite(load)||load<=0){msg('saveMsg','Indica el peso del balón medicinal.');return}
    detail=reps+' repeticiones · balón '+load+' kg';
   }else{
    if(!Number.isFinite(distance)||distance<=0){msg('saveMsg','Ingresa una distancia válida en metros.');return}
    detail=distance+' m';
-   if(['Sled push','Sled pull'].includes(exercise)){
+   if(['Empuje de trineo','Arrastre de trineo'].includes(exercise)){
     if(!Number.isFinite(load)||load<=0){msg('saveMsg','Indica el peso total del trineo.');return}
     detail+=' · trineo '+load+' kg';
-   }else if(exercise==='Farmer carry'){
+   }else if(exercise==='Caminata del granjero'){
     if(!Number.isFinite(load)||load<=0){msg('saveMsg','Indica el peso por mano.');return}
     detail+=' · '+load+' kg por mano (2 × '+load+' kg)';
-   }else if(exercise==='Sandbag lunges'){
+   }else if(exercise==='Zancadas con saco'){
     if(!Number.isFinite(load)||load<=0){msg('saveMsg','Indica el peso del sandbag.');return}
     detail+=' · sandbag '+load+' kg';
    }
   }
   const workout_date=$('workoutDate').value;if(!workout_date){msg('saveMsg','Selecciona la fecha del entrenamiento.');return}
   const notes=[$('notes').value.trim(),'[HYROX] '+detail+' · tiempo '+String(minutes).padStart(2,'0')+':'+String(seconds).padStart(2,'0')].filter(Boolean).join(' | ');
-  const payload={team_id:profile.team_id,user_id:user.id,category:'HYROX',exercise,result:totalSeconds,unit:'s',reps:['Wall balls','Burpee broad jumps'].includes(exercise)?reps:null,workout_date,sets:1,notes};
+  const payload={team_id:profile.team_id,user_id:user.id,category:'HYROX',exercise,result:totalSeconds,unit:'s',reps:['Lanzamientos de balón a la pared','Burpees con salto largo'].includes(exercise)?reps:null,workout_date,sets:1,notes};
   const {error}=await sb.from('workouts').insert(payload);if(error){msg('saveMsg',error.message);return}
   ['hyroxDistance','hyroxMinutes','hyroxSeconds','hyroxReps','hyroxLoad','notes'].forEach(id=>$(id).value='');
   msg('saveMsg','¡Registro HYROX guardado! Tiempo '+String(minutes).padStart(2,'0')+':'+String(seconds).padStart(2,'0')+'.');
