@@ -176,6 +176,10 @@ let sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 clearTimeout(window.__gymBattleStartupWatchdog);
 let user = null, profile = null, members = [], workouts = [], bodyMetrics = [];
 let historyRealtimeChannel = null, historyRefreshTimer = null;
+function scheduleTeamRefresh(){
+ clearTimeout(historyRefreshTimer);
+ historyRefreshTimer=setTimeout(()=>loadAll().catch(e=>console.warn('No se pudo actualizar el ranking en vivo:',e)),350);
+}
 const exercises={
 'Musculación':['Press banca','Press inclinado con mancuernas','Aperturas en máquina (Pec Deck)','Sentadilla','Peso muerto','Press militar','Dominadas lastradas','Remo con barra','Curl bíceps','Extensión de tríceps en polea','Press francés','Extensión de tríceps sobre cabeza con mancuerna','Patada de tríceps con mancuerna','Fondos lastrados','Prensa','Hip thrust','Press inclinado con barra','Press declinado con barra','Press plano con mancuernas','Press declinado con mancuernas','Aperturas con mancuernas','Cruce de poleas (crossover)','Fondos en paralelas','Press de pecho en máquina','Jalón al pecho','Jalón al pecho agarre estrecho','Remo en T','Remo con mancuerna','Remo sentado en polea','Remo en máquina con pecho apoyado','Pullover en polea','Dominadas','Peso muerto rumano','Hiperextensiones','Hack squat','Extensión de piernas','Curl femoral sentado','Curl femoral tumbado','Abductores en máquina','Aductores en máquina','Elevación de gemelos de pie','Elevación de gemelos sentado','Zancadas con mancuernas','Sentadilla búlgara','Press de hombros en máquina','Elevaciones laterales con mancuernas','Elevaciones laterales en polea','Elevaciones frontales con mancuernas','Pájaros / deltoide posterior','Face pull','Encogimientos con mancuernas','Curl de bíceps con barra','Curl alterno con mancuernas','Curl martillo','Curl predicador','Curl de bíceps en polea','Extensión de tríceps con cuerda','Extensión de tríceps con barra en polea','Fondos para tríceps'],
 'HYROX':['Esquí ergómetro (SkiErg)','Empuje de trineo','Arrastre de trineo','Burpees con salto largo','Remo','Caminata del granjero','Zancadas con saco','Lanzamientos de balón a la pared','Carrera 1 km'],
@@ -645,8 +649,8 @@ async function onSession(session){
  profile=data;
  if(!historyRealtimeChannel){
   historyRealtimeChannel=sb.channel('gym-battle-live-updates')
-   .on('postgres_changes',{event:'INSERT',schema:'public',table:'workouts',filter:'team_id=eq.'+profile.team_id},()=>{clearTimeout(historyRefreshTimer);historyRefreshTimer=setTimeout(()=>loadAll().catch(()=>{}),450)})
-   .on('postgres_changes',{event:'INSERT',schema:'public',table:'body_metrics',filter:'team_id=eq.'+profile.team_id},()=>{clearTimeout(historyRefreshTimer);historyRefreshTimer=setTimeout(()=>loadAll().catch(()=>{}),450)})
+   .on('postgres_changes',{event:'*',schema:'public',table:'workouts',filter:'team_id=eq.'+profile.team_id},scheduleTeamRefresh)
+   .on('postgres_changes',{event:'*',schema:'public',table:'body_metrics',filter:'team_id=eq.'+profile.team_id},scheduleTeamRefresh)
    .subscribe();
  }
 msg('authMsg','Perfil cargado. Abriendo GYM BATTLE...');
