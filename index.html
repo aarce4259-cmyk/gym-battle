@@ -545,14 +545,35 @@ function updateExerciseOptions(){
 function updateMuscleGroup(){const group=$('muscleGroup').value,list=muscleGroups[group]||[];$('exercise').innerHTML=list.map(e=>'<option value="'+escapeHtml(e)+'">'+escapeHtml(e)+'</option>').join('');updateRepsVisibility();updateResultGuidance();updateDipFields();updateStrengthFields()}
 
 async function start(){
- if(!configured){msg('authMsg','Antes de usarla, configura SUPABASE_URL, SUPABASE_ANON_KEY y TEAM_CODE en este archivo. Sigue el README.');return}
- sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
- const {data:{session}}=await sb.auth.getSession();if(session)await onSession(session);
- sb.auth.onAuthStateChange((_e,s)=>{if(s)setTimeout(()=>onSession(s),0);else{user=null;showAuth()}});
+ if(!configured){msg('authMsg','La configuración de acceso está incompleta. Contacta al administrador del equipo.');return}
+ try{
+  sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+  sb.auth.onAuthStateChange((_e,s)=>{
+   if(s)setTimeout(()=>onSession(s).catch(e=>{showAuth();msg('authMsg','No se pudo abrir tu cuenta: '+(e?.message||'error inesperado'))}),0);
+   else{user=null;profile=null;showAuth()}
+  });
+  const {data,error}=await sb.auth.getSession();
+  if(error)throw error;
+  if(data?.session)await onSession(data.session);
+ }catch(e){
+  showAuth();
+  msg('authMsg','No se pudo iniciar la app: '+(e?.message||'Error de conexión')+'. Revisa tu conexión e inténtalo nuevamente.');
+ }
 }
 async function onSession(session){
- user=session.user;const {data,error}=await sb.from('profiles').select('*').eq('id',user.id).single();
- if(error){msg('authMsg','No se pudo cargar tu perfil: '+error.message);return}
+ if(!session?.user){showAuth();msg('authMsg','Inicia sesión para continuar.');return}
+ user=session.user;
+ const {data,error}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
+ if(error){
+  showAuth();
+  msg('authMsg','Tu contraseña fue aceptada, pero no se pudo consultar tu perfil ('+(error.code||'sin código')+'): '+error.message+'. Esto requiere revisar el perfil o los permisos de la base de datos; no crees otra cuenta todavía.');
+  return;
+ }
+ if(!data){
+  showAuth();
+  msg('authMsg','Tu cuenta existe, pero todavía no tiene un perfil de GYM BATTLE asociado. El administrador debe reparar el perfil en Supabase; no necesitas registrarte de nuevo.');
+  return;
+ }
  profile=data;
  if(!historyRealtimeChannel){
   historyRealtimeChannel=sb.channel('gym-battle-live-updates')
@@ -568,7 +589,7 @@ try {
   msg('authMsg','Error al cargar GYM BATTLE: '+e.message);
 }
 }
-$('signup').onclick=async()=>{if(!configured)return start();const email=$('email').value.trim(),password=$('password').value,display_name=$('displayName').value.trim(),code=$('joinCode').value.trim();if(!display_name||!email||password.length<8||code!==TEAM_CODE){msg('authMsg','Completa nombre, correo, contraseña (8+) y código correcto.');return}msg('authMsg','Creando cuenta...');const {data,error}=await sb.auth.signUp({email,password,options:{data:{display_name,team_code:code}}});msg('authMsg',error?error.message:'Cuenta creada. Si se solicita, confirma tu correo y luego inicia sesión.');if(data.session)await onSession(data.session)};
+$('signup').onclick=async()=>{try{if(!configured)return start();const email=$('email').value.trim(),password=$('password').value,display_name=$('displayName').value.trim(),code=$('joinCode').value.trim();if(!display_name||!email||password.length<8||code!==TEAM_CODE){msg('authMsg','Completa nombre, correo, contraseña (8+) y código correcto.');return}msg('authMsg','Creando cuenta...');const {data,error}=await sb.auth.signUp({email,password,options:{data:{display_name,team_code:code}}});if(error){msg('authMsg',error.message);return}msg('authMsg',data.session?'Cuenta creada. Abriendo GYM BATTLE...':'Cuenta creada. Si se solicita, confirma tu correo y luego inicia sesión.');if(data.session)await onSession(data.session)}catch(e){msg('authMsg','No se pudo crear la cuenta: '+(e?.message||'Error inesperado'))}};
 $('login').onclick=async()=>{try{if(!configured)return start();msg('authMsg','Iniciando sesión...');const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){msg('authMsg',error.message);return}msg('authMsg','Sesión iniciada correctamente.');if(data.session)await onSession(data.session)}catch(e){msg('authMsg','Error de conexión: '+e.message)}};
 $('logout').onclick=async()=>{await sb.auth.signOut();showAuth()};
 $('category').onchange=updateExerciseOptions;$('muscleGroup').onchange=updateMuscleGroup;$('exercise').onchange=()=>{updateRepsVisibility();updateResultGuidance();updateDipFields();updateStrengthFields();updateRunningFields();updateResistanceFields();updateHyroxFields();updateBoxHiitFields()};$('dipMode').onchange=updateDipModeFields;$('unit').onchange=updateResultGuidance;$('filter').onchange=render;$('workoutDate').value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);updateExerciseOptions();updateDipFields();updateStrengthFields();
