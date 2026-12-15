@@ -30,7 +30,7 @@
 <div class="field"><label>Nombre visible</label><input id="displayName" placeholder="Tu nombre (al crear cuenta)"></div>
 <div class="field"><label>Código del equipo</label><input id="joinCode" placeholder="Pide el código al administrador"></div>
 <button class="primary" id="signup">Crear cuenta y unirme</button><button class="secondary" id="login" style="width:100%;margin-top:8px">Iniciar sesión</button>
-<p id="authMsg" class="muted"></p></section>
+<p id="authMsg" class="muted" role="status" aria-live="polite">Preparando GYM BATTLE y su conexión...</p></section>
 <section id="app" class="hidden">
 <div class="hero"><span class="badge">TEMPORADA ACTIVA</span><h1>Entrena. Compite. Supérate.</h1><div class="muted" id="welcome">GYM BATTLE</div><div class="stats"><div class="stat"><b id="total">0</b><small>Registros</small></div><div class="stat"><b id="players">0/8</b><small>Participantes</small></div><div class="stat"><b id="exercises">0</b><small>Ejercicios</small></div></div></div>
 <nav class="tabs"><button class="active" data-tab="home">Inicio</button><button data-tab="body">📊 Cuerpo</button><button data-tab="add">Registrar</button><button data-tab="timer">Timer</button><button data-tab="ranking">Ranking</button><button data-tab="history">Historial</button></nav>
@@ -87,14 +87,25 @@
 </main>
 <script type="module">
 let createClient;
+const loadWithTimeout = (promise, label, ms = 10000) => Promise.race([
+  promise,
+  new Promise((_, reject) => setTimeout(() => reject(new Error(label + ' agotó el tiempo de espera')), ms))
+]);
 try {
-  ({ createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'));
+  ({ createClient } = await loadWithTimeout(
+    import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'),
+    'La conexión principal'
+  ));
 } catch (primaryError) {
+  const status = document.getElementById('authMsg');
+  if (status) status.textContent = 'El primer servidor no respondió. Probando conexión alternativa...';
   try {
-    ({ createClient } = await import('https://esm.sh/@supabase/supabase-js@2'));
+    ({ createClient } = await loadWithTimeout(
+      import('https://esm.sh/@supabase/supabase-js@2'),
+      'La conexión alternativa'
+    ));
   } catch (fallbackError) {
-    const status = document.getElementById('authMsg');
-    if (status) status.textContent = 'No se pudo cargar el módulo de conexión. Revisa tu conexión e inténtalo nuevamente. Detalle: ' + (fallbackError?.message || primaryError?.message || 'error desconocido');
+    if (status) status.textContent = 'No se pudo cargar el sistema de conexión. Comprueba internet o prueba otro navegador. Detalle: ' + (fallbackError?.message || primaryError?.message || 'error desconocido');
     throw fallbackError;
   }
 }
