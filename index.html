@@ -267,6 +267,21 @@ function render(){
     dailyLeaders.set(String(top.exercise||'').trim().toLocaleLowerCase('es'),winners);
    });
    const pastAll=workouts.filter(w=>(workoutDay(w)||'')<=dayKey);
+   const awardDaily=(rows,score,weight=0.1)=>{const max=Math.max(0,...rows.map(score));if(max>0)rows.filter(x=>score(x)===max).forEach(x=>awardTally.set(x.id,(awardTally.get(x.id)||0)+weight))};
+   const dailyStats=members.map(m=>{
+    const own=pastAll.filter(w=>w.user_id===m.id),dates=[...new Set(own.map(workoutDay).filter(Boolean))].sort();
+    let streak=0,bestStreak=0,prev=null;dates.forEach(d=>{const n=new Date(d+'T12:00:00').getTime()/86400000;streak=prev!==null&&n-prev===1?streak+1:1;bestStreak=Math.max(bestStreak,streak);prev=n});
+    const volume=own.reduce((sum,w)=>sum+(w.unit==='kg'&&Number(w.reps)>0?Number(w.result)*(weightBasis(w.exercise)==='per-dumbbell'?2:1)*Number(w.reps)*Math.max(1,Number(w.sets)||1):0),0);
+    const bodyWeeks=new Set(bodyMetrics.filter(x=>x.user_id===m.id&&Number(x.weight_kg)>0&&Number(x.height_cm)>0&&String(x.measured_on)<=dayKey).map(x=>{const d=new Date(String(x.measured_on)+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return d.toISOString().slice(0,10)}));
+    return {id:m.id,records:own.length,days:dates.length,streak:bestStreak,volume,cardio:own.filter(w=>['Running','Resistencia','Boxeo','HIIT'].includes(w.category)).length,bodyWeeks:bodyWeeks.size,recordsLed:[...dailyLeaders.values()].filter(ws=>ws.some(w=>w.user_id===m.id)).length};
+   });
+   awardDaily(dailyStats,x=>x.records);
+   awardDaily(dailyStats,x=>x.days);
+   awardDaily(dailyStats,x=>x.streak);
+   awardDaily(dailyStats,x=>x.volume);
+   awardDaily(dailyStats,x=>x.cardio);
+   awardDaily(dailyStats,x=>x.bodyWeeks);
+   awardDaily(dailyStats,x=>x.recordsLed);
    const variety=members.map(m=>({id:m.id,n:new Set(pastAll.filter(w=>w.user_id===m.id).map(w=>w.category)).size}));
    const maxVariety=Math.max(0,...variety.map(x=>x.n));
    if(maxVariety>0)variety.filter(x=>x.n===maxVariety).forEach(x=>awardTally.set(x.id,(awardTally.get(x.id)||0)+0.2));
