@@ -61,7 +61,7 @@ input,select,textarea,button{max-width:100%;min-width:0}
  .field input,.field select{min-width:0;padding:10px}
  pre,code{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
 }
-</style></head>
+.league-wrap{width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:13px;margin:10px 0}.league-table{width:100%;border-collapse:collapse;min-width:510px;font-size:12px}.league-table th{background:#11161d;color:var(--muted);font-size:10px;letter-spacing:.5px;text-align:right;padding:11px 9px}.league-table th:nth-child(2),.league-table td:nth-child(2){text-align:left}.league-table td{padding:12px 9px;text-align:right;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.league-table tbody tr:nth-child(-n+3){background:#252d38}.league-pos{font-weight:900;color:var(--gold)}.league-name{font-weight:800;white-space:nowrap}.league-points{font-weight:900;color:var(--gold)}</style></head>
 <body><main class="wrap">
 <header class="top"><div><div class="brand">GYM <span>BATTLE</span></div><div class="sub">SEASON 01 · FRIENDS COMPETITION</div></div><span class="pill">8 PLAYERS</span></header>
 <section id="auth" class="auth card">
@@ -239,6 +239,47 @@ function render(){
  });
  const champions=new Map();
  bestByGroup.forEach(list=>{if(!list.length)return;const top=list[0];const tied=list.filter(w=>Number(w.result)===Number(top.result)&&Number(w.reps||0)===Number(top.reps||0));tied.forEach(w=>champions.set(w.user_id,(champions.get(w.user_id)||0)+1))});
+ // Premios diarios históricos: los reconocimientos acumulados permanecen en la tabla.
+ const awardTally=new Map(members.map(m=>[m.id,0]));
+ const scoredMuscleGroups={
+  'Pecho':['press banca','press inclinado con barra','press declinado con barra','press plano con mancuernas','press inclinado con mancuernas','aperturas con mancuernas','aperturas en máquina (pec deck)','cruce de poleas (crossover)','fondos en paralelas','fondos lastrados','press de pecho en máquina'],
+  'Espalda':['jalón al pecho','jalón al pecho agarre estrecho','dominadas','dominadas lastradas','remo con barra','remo en t','remo con mancuerna','remo sentado en polea','remo en máquina con pecho apoyado','pullover en polea','peso muerto','peso muerto rumano','hiperextensiones'],
+  'Piernas':['sentadilla','hack squat','prensa','extensión de piernas','curl femoral sentado','curl femoral tumbado','peso muerto rumano','hip thrust','abductores en máquina','aductores en máquina','elevación de gemelos de pie','elevación de gemelos sentado','zancadas con mancuernas','sentadilla búlgara'],
+  'Hombros':['press militar','press de hombros en máquina','elevaciones laterales con mancuernas','elevaciones laterales en polea','elevaciones frontales con mancuernas','pájaros / deltoide posterior','face pull','encogimientos con mancuernas'],
+  'Brazos':['curl bíceps','curl de bíceps con barra','curl alterno con mancuernas','curl martillo','curl predicador','curl de bíceps en polea','extensión de tríceps en polea','extensión de tríceps con cuerda','extensión de tríceps con barra en polea','press francés','extensión de tríceps sobre cabeza con mancuerna','patada de tríceps con mancuerna','fondos para tríceps']
+ };
+ const validDates=workouts.map(workoutDay).filter(Boolean).sort();
+ if(validDates.length){
+  const cursor=new Date(validDates[0]+'T12:00:00'),last=new Date();last.setHours(12,0,0,0);
+  while(cursor<=last){
+   const dayKey=cursor.toISOString().slice(0,10);
+   const past=workouts.filter(w=>(workoutDay(w)||'')<=dayKey&&!['Running','Resistencia','HYROX','Boxeo','HIIT'].includes(w.category));
+   const groups=new Map();
+   past.forEach(w=>{const k=String(w.exercise||'').trim().toLocaleLowerCase('es')+'|'+w.unit;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(w)});
+   const dailyLeaders=new Map();
+   groups.forEach(rows=>{
+    const byUser=new Map();
+    rows.forEach(w=>{const prev=byUser.get(w.user_id);if(!prev||Number(w.result)>Number(prev.result)||(Number(w.result)===Number(prev.result)&&Number(w.reps||0)>Number(prev.reps||0)))byUser.set(w.user_id,w)});
+    const best=[...byUser.values()].sort((x,y)=>Number(y.result)-Number(x.result)||Number(y.reps||0)-Number(x.reps||0));
+    if(!best.length)return;
+    const top=best[0],winners=best.filter(w=>Number(w.result)===Number(top.result)&&Number(w.reps||0)===Number(top.reps||0));
+    winners.forEach(w=>awardTally.set(w.user_id,(awardTally.get(w.user_id)||0)+0.1));
+    dailyLeaders.set(String(top.exercise||'').trim().toLocaleLowerCase('es'),winners);
+   });
+   const pastAll=workouts.filter(w=>(workoutDay(w)||'')<=dayKey);
+   const variety=members.map(m=>({id:m.id,n:new Set(pastAll.filter(w=>w.user_id===m.id).map(w=>w.category)).size}));
+   const maxVariety=Math.max(0,...variety.map(x=>x.n));
+   if(maxVariety>0)variety.filter(x=>x.n===maxVariety).forEach(x=>awardTally.set(x.id,(awardTally.get(x.id)||0)+0.2));
+   Object.values(scoredMuscleGroups).forEach(names=>{
+    const allowed=new Set(names),wins=new Map(members.map(m=>[m.id,new Set()]));
+    dailyLeaders.forEach((leaders,exercise)=>{if(allowed.has(exercise))leaders.forEach(w=>wins.get(w.user_id)?.add(exercise))});
+    const scores=members.map(m=>({id:m.id,n:wins.get(m.id)?.size||0}));
+    const max=Math.max(0,...scores.map(x=>x.n));
+    if(max>0)scores.filter(x=>x.n===max).forEach(x=>awardTally.set(x.id,(awardTally.get(x.id)||0)+0.2));
+   });
+   cursor.setDate(cursor.getDate()+1);
+  }
+ }
  const counts=members.map(m=>{
   const mine=workouts.filter(w=>w.user_id===m.id);
   const days=new Set(mine.map(w=>w.workout_date||String(w.created_at||'').slice(0,10)).filter(Boolean)).size;
@@ -246,12 +287,16 @@ function render(){
   const crowns=champions.get(m.id)||0;
   const bodyRows=bodyMetrics.filter(x=>x.user_id===m.id&&Number(x.weight_kg)>0&&Number(x.height_cm)>0);
   const bodyWeeks=new Set(bodyRows.map(x=>{const d=new Date(String(x.measured_on)+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return d.toISOString().slice(0,10)}));
-  const bodyPoints=bodyWeeks.size*0.5;
-  const points=days*0.5+crowns*2+bodyPoints;
-  return {...m,count:mine.length,days,volume,crowns,bodyPoints,bodyChecks:bodyWeeks.size,points};
+  const bodyPoints=0;
+  const exercisePoints=mine.length;
+  const awardPoints=Number((awardTally.get(m.id)||0).toFixed(1));
+  const dayPoints=days*0.5;
+  const points=exercisePoints+dayPoints+awardPoints;
+  return {...m,count:mine.length,days,volume,crowns,bodyPoints,bodyChecks:bodyWeeks.size,exercisePoints,dayPoints,awardPoints,points};
  }).sort((a,b)=>b.points-a.points||b.crowns-a.crowns||b.days-a.days||b.volume-a.volume);
  $('total').textContent=workouts.length;$('players').textContent=`${members.length}/8`;$('exercises').textContent=new Set(workouts.map(w=>w.exercise.toLowerCase())).size;
- const rankHtml=counts.map((m,i)=>`<div class="row"><span class="rank">#${i+1}</span><div style="flex:1"><b>${escapeHtml(m.display_name)}</b><div class="muted">${m.days} días · ${m.crowns} 🏆 primeros puestos · ${m.bodyPoints.toLocaleString('es-CL',{maximumFractionDigits:1})} pts físicos</div></div><b style="color:var(--gold)">${m.points.toLocaleString('es-CL',{maximumFractionDigits:1})} pts</b></div>`).join('')||'<div class="empty">Todavía no hay participantes.</div>';
+ const leagueTable=(rows,limit=rows.length)=>'<div class="league-wrap"><table class="league-table"><thead><tr><th>POS</th><th>PARTICIPANTE</th><th>REG.</th><th>DÍAS</th><th>PREMIOS</th><th>PTS</th></tr></thead><tbody>'+rows.slice(0,limit).map((m,i)=>'<tr><td class="league-pos">'+(i+1)+'</td><td class="league-name">'+escapeHtml(m.display_name)+'</td><td>'+m.exercisePoints+'</td><td>'+m.days+'</td><td>'+m.awardPoints.toLocaleString('es-CL',{maximumFractionDigits:1})+'</td><td class="league-points">'+m.points.toLocaleString('es-CL',{maximumFractionDigits:1})+'</td></tr>').join('')+'</tbody></table></div>';
+ const rankHtml=leagueTable(counts);
  $('homeRanking').innerHTML=rankHtml;
  const mine=workouts.filter(w=>w.user_id===user?.id),myCount=counts.find(m=>m.id===user?.id),myPosition=counts.findIndex(m=>m.id===user?.id)+1;
  const myBody=bodyMetrics.filter(x=>x.user_id===user?.id&&Number(x.weight_kg)>0).sort((a,b)=>String(b.measured_on).localeCompare(String(a.measured_on)))[0];
@@ -265,11 +310,11 @@ function render(){
  $('dashWeekFoot').textContent=week.reduce((a,x)=>a+x.n,0)+' sesiones registradas por ti en los últimos 7 días.';
  const cats=new Map();workouts.forEach(w=>cats.set(w.category,(cats.get(w.category)||0)+1));const catTop=[...cats].sort((a,b)=>b[1]-a[1]).slice(0,5),catMax=Math.max(1,...catTop.map(x=>x[1]));
  $('dashCategories').innerHTML=catTop.length?catTop.map(([name,n])=>'<div class="category-line"><span>'+escapeHtml(name)+'</span><div class="category-track"><div class="category-fill" style="width:'+(n/catMax*100)+'%"></div></div><b>'+n+'</b></div>').join(''):'<div class="empty">Las disciplinas aparecerán aquí cuando comiencen los registros.</div>';
- $('homeRanking').innerHTML=counts.slice(0,5).map((m,i)=>'<div class="row"><span class="rank">'+['🥇','🥈','🥉','#4','#5'][i]+'</span><div style="flex:1"><b>'+escapeHtml(m.display_name)+'</b><div class="muted">'+m.days+' días · '+m.crowns+' récords · '+m.bodyPoints.toLocaleString('es-CL',{maximumFractionDigits:1})+' pts físicos</div></div><b style="color:var(--gold)">'+m.points.toLocaleString('es-CL',{maximumFractionDigits:1})+' pts</b></div>').join('')||'<div class="empty">Aún no hay actividad en el equipo.</div>';
+ $('homeRanking').innerHTML=counts.length?leagueTable(counts,5):'<div class="empty">Aún no hay actividad en el equipo.</div>';
  const nextGoal=myCount?.crowns?'<div class="challenge-number">'+myCount.crowns+' 🏆</div><div class="challenge-copy">Ya lideras '+myCount.crowns+' ejercicio(s). Elige una marca y ve por el siguiente récord.</div>':mine.length?'<div class="challenge-number">¡A por tu primer récord!</div><div class="challenge-copy">Registra tus marcas de fuerza o calistenia y busca entrar al salón de la fama.</div>':'<div class="challenge-number">Tu temporada comienza aquí</div><div class="challenge-copy">Registra tu primer entrenamiento, suma constancia y empieza a construir tu lugar en el ranking.</div>';
  $('dashChallenge').innerHTML=nextGoal;
 
- $('rankList').innerHTML='<div class="notice">Puntaje general: 0,5 puntos por día distinto de entrenamiento + 2 puntos por liderar un ejercicio + 0,5 puntos por semana con control corporal (máximo uno por semana). El volumen es una estadística adicional.</div>'+rankHtml;
+ $('rankList').innerHTML='<div class="notice">Puntaje acumulativo: 1 punto por cada entrenamiento registrado + 0,5 por cada día distinto entrenado + puntos diarios por mantener premios del Salón de la Fama (0,1 por liderazgo de ejercicio; 0,2 por Todoterreno y Dominio muscular). No se reinicia ni se descuentan puntos.</div>'+rankHtml;
  const awardCards=[];
  const addAward=(title,emoji,detail,winner,tag='DISTINCIÓN',featured=false)=>{awardCards.push(`<article class="award-card${featured?' featured':''}${winner?'':' award-empty'}"><div class="award-top"><span class="award-icon">${emoji}</span><span class="award-tag">${tag}</span></div><div class="award-title">${title}</div><div class="award-winner">${escapeHtml(winner||'Por desbloquear')}</div><div class="award-detail">${detail||'Registra entrenamientos para competir por este reconocimiento.'}</div></article>`)};
  const leader=(arr,score)=>{if(!arr.length)return null;const max=Math.max(...arr.map(score));return arr.filter(x=>score(x)===max)};
@@ -317,8 +362,10 @@ function render(){
   const champs=leader(rows,m=>m.muscleWins).filter(m=>m.muscleWins>0);
   addAward('Dominio de '+group,muscleAwardIcons[group],champs.length?champs[0].muscleWins+' ejercicios distintos liderados en '+group.toLowerCase():'Gana marcas en ejercicios de '+group.toLowerCase(),champs.map(m=>m.display_name).join(' · '),'ESPECIALISTA');
  });
- const hack=bestByGroup.get('hack squat|kg')||[];
- addAward('Rey del Hack Squat','🦾',hack[0]?fmt(hack[0])+(hack[0].reps?' × '+hack[0].reps+' reps':''):'Sin marcas todavía',hack[0]?.display_name,'PIERNAS');
+ const hackRows=workouts.filter(w=>String(w.exercise||'').trim().toLocaleLowerCase('es')==='hack squat'&&!['Running','Resistencia','HYROX','Boxeo','HIIT'].includes(w.category)).sort((a,b)=>Number(b.result)-Number(a.result)||Number(b.reps||0)-Number(a.reps||0));
+ const hackTop=hackRows[0],hackWinners=hackTop?hackRows.filter(w=>Number(w.result)===Number(hackTop.result)&&Number(w.reps||0)===Number(hackTop.reps||0)):[];
+ const hackNames=[...new Set(hackWinners.map(w=>w.display_name||members.find(m=>m.id===w.user_id)?.display_name).filter(Boolean))];
+ addAward('Rey del Hack Squat','🦾',hackTop?fmt(hackTop)+(hackTop.reps?' × '+hackTop.reps+' reps':''):'Sin marcas todavía',hackNames.join(' · '),'PIERNAS');
 
  $('awardsList').innerHTML=awardCards.join('');
  $('recent').innerHTML=workouts.slice(0,5).map(w=>`<div class="row"><div><b>${escapeHtml(w.exercise)}</b><div class="muted">${escapeHtml(w.display_name||members.find(m=>m.id===w.user_id)?.display_name||'Participante')} · ${escapeHtml(w.category)} · ${new Date((w.workout_date||w.created_at.slice(0,10))+'T12:00:00').toLocaleDateString('es-CL')}</div></div><div style="text-align:right"><b style="color:var(--gold)">${fmt(w)}${w.reps?' × '+w.reps+' reps':''}</b>${w.sets?'<div class="muted">'+w.sets+' series</div>':''}</div></div>`).join('')||'<div class="empty">Sé el primero en registrar una marca.</div>';
